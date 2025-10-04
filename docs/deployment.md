@@ -172,7 +172,7 @@ API_PORT=8000
 # LLM для автоопределения селекторов
 LLM_PROVIDER=openai
 LLM_API_KEY=sk-...
-LLM_MODEL=gpt-4o-mini
+LLM_MODEL=gpt-5-mini
 
 # Email уведомления
 SMTP_HOST=smtp.gmail.com

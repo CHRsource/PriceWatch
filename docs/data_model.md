@@ -228,7 +228,7 @@ CREATE TABLE source_rules (
     -- Метаданные LLM (для автоопределения селекторов)
     selectors_source VARCHAR(20) DEFAULT 'manual',  -- 'manual' | 'llm'
     llm_confidence NUMERIC(3,2),     -- 0.0-1.0
-    llm_model_version VARCHAR(50),   -- 'gpt-4o-mini'
+    llm_model_version VARCHAR(50),   -- 'gpt-5-mini'
     
     -- Настройки
     enabled BOOLEAN DEFAULT TRUE,
@@ -238,9 +238,10 @@ CREATE TABLE source_rules (
 CREATE INDEX idx_source_rules_enabled ON source_rules(enabled);
 ```
 
-**Пример записи:**
+**Примеры записей для поддерживаемых магазинов (на старте):**
 
 ```json
+// OZON
 {
   "domain": "ozon.ru",
   "price_selectors": ["span[data-test-id='price']", ".product-price"],
@@ -248,10 +249,24 @@ CREATE INDEX idx_source_rules_enabled ON source_rules(enabled);
   "currency_hint": "₽",
   "selectors_source": "llm",
   "llm_confidence": 0.95,
-  "llm_model_version": "gpt-4o-mini",
+  "llm_model_version": "gpt-5-mini",
+  "enabled": true
+}
+
+// Wildberries
+{
+  "domain": "wildberries.ru",
+  "price_selectors": [".price-block__final-price", "ins.price"],
+  "availability_selectors": [".order__button"],
+  "currency_hint": "₽",
+  "selectors_source": "llm",
+  "llm_confidence": 0.93,
+  "llm_model_version": "gpt-5-mini",
   "enabled": true
 }
 ```
+
+> **Примечание:** На старте поддерживаются только **OZON** и **Wildberries**. Другие домены будут отклонены при создании наблюдения.
 
 ---
 
@@ -398,7 +413,9 @@ alembic downgrade -1
 * Таблицы аудита и job logs (см. [improvements.md](improvements.md#модель-данных))
 * Сложная нормализация валют с exchange_rates
 * Статистика доменов в отдельной таблице
-* Теги для группировки наблюдений
+* Теги для группировки наблюдений (в MVP не реализовано)
+* Глобальный поиск (в MVP не реализовано)
+* История наличия товара (в MVP показываем только текущий статус)
 * Материализованные представления для аналитики
 
-**Итого: 5 таблиц** - достаточно для полнофункционального MVP
+**Итого: 5 таблиц** - достаточно для упрощённого MVP

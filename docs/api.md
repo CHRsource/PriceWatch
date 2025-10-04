@@ -3,6 +3,10 @@
 Документ описывает интерфейс прикладного программирования сервиса PriceWatch.
 Базовый путь: **`/api/v1`**. Все примеры ответов укорочены для наглядности.
 
+> **MVP упрощения:** В текущей версии не реализованы поиск (`/search`), теги (`/tags`, `/watch-items/{id}/tags`), история наличия (`/watch-items/{id}/availability`) и bulk-операции (`/watch-items/bulk`).
+>
+> **Поддерживаемые магазины (на старте):** OZON (`ozon.ru`), Wildberries (`wildberries.ru`). Ссылки на другие домены будут отклонены.
+
 ## Общие правила
 
 ### Аутентификация
@@ -238,13 +242,9 @@
 
 Ручной запуск проверки (ставит задание в очередь). Ответ `202`.
 
-### POST `/watch-items/bulk`
-
-Пакетное создание (JSON или CSV). Ответ `201`: массив созданных `id`.
-
 ---
 
-## История цены/наличия и «снимки»
+## История цены и «снимки»
 
 ### GET `/watch-items/{id}/history`
 
@@ -258,20 +258,6 @@
   "points": [
     {"ts": "2025-09-28T10:00:00Z", "price": 31990},
     {"ts": "2025-09-29T10:00:00Z", "price": 29990}
-  ]
-}
-```
-
-### GET `/watch-items/{id}/availability`
-
-История наличия:
-
-```json
-{
-  "item_id": "wi_123",
-  "events": [
-    {"ts": "2025-09-28T09:00:00Z", "status": "out_of_stock"},
-    {"ts": "2025-09-30T18:22:00Z", "status": "in_stock"}
   ]
 }
 ```
@@ -309,17 +295,26 @@
 
 ### GET `/sources`
 
-Поддерживаемые домены и их состояние (успешность парсинга, наличие LLM-селекторов):
+Поддерживаемые домены и их состояние (успешность парсинга, наличие LLM-селекторов).
+
+**На старте поддерживаются только:** `ozon.ru`, `wildberries.ru`.
 
 ```json
 {
   "domains": [
     {
-      "domain": "shop.example",
+      "domain": "ozon.ru",
       "has_llm_selectors": true,     // селекторы определены LLM
       "success_ratio_24h": 0.97,
       "avg_latency_ms": 1500,
       "status": "ok"                 // ok | throttled | disabled
+    },
+    {
+      "domain": "wildberries.ru",
+      "has_llm_selectors": true,
+      "success_ratio_24h": 0.95,
+      "avg_latency_ms": 1800,
+      "status": "ok"
     }
   ]
 }
@@ -347,10 +342,12 @@
 
 «Сухой прогон» парсера без сохранения. Использует Playwright + LLM для определения селекторов.
 
+**Важно:** работает только для поддерживаемых доменов (`ozon.ru`, `wildberries.ru`).
+
 Тело:
 
 ```json
-{ "url": "https://shop.example/product/123", "save_snapshot": false }
+{ "url": "https://ozon.ru/product/123", "save_snapshot": false }
 ```
 
 Ответ:
@@ -457,39 +454,6 @@
 
 * `POST /integrations/telegram/link` → получить ссылку для привязки бота (возвращает токен и инструкцию).
 * `POST /integrations/telegram/webhook` — входящий вебхук бота (публичный, без JWT; проверка подписи на стороне сервера).
-
----
-
-## Поиск и метки
-
-### GET `/search`
-
-Ищет по вашим наблюдениям/метаданным товаров. Параметры: `q`, `domain`, `tag`.
-
-Ответ:
-
-```json
-{
-  "results": [
-    { "id": "wi_123", "url": "...", "title": "Xiaomi 13T 256 ГБ", "tags": ["xiaomi","phone"] }
-  ],
-  "total": 1
-}
-```
-
-### GET `/tags`
-
-Список пользовательских меток:
-
-```json
-{ "tags": ["xiaomi","phone","gift"] }
-```
-
-### PATCH `/watch-items/{id}/tags`
-
-```json
-{ "tags": ["smartphone","sale"] }
-```
 
 ---
 
