@@ -1,0 +1,639 @@
+# PriceWatch API (версия v1)
+
+Документ описывает интерфейс прикладного программирования сервиса PriceWatch.
+Базовый путь: **`/api/v1`**. Все примеры ответов укорочены для наглядности.
+
+## Общие правила
+
+### Аутентификация
+
+* Схема: **JWT** в заголовке `Authorization: Bearer <токен>`.
+* Получение/обновление токена — см. блок **Аутентификация**.
+
+### Идемпотентность
+
+* Для всех **изменяющих** запросов (POST/PATCH/DELETE) рекомендуется заголовок:
+
+  * `Idempotency-Key: <уникальный UUID>`
+    Повторный запрос с тем же ключом возвращает тот же результат.
+
+### Пагинация, сортировка, фильтры
+
+* Параметры: `limit` (по умолчанию 20, максимум 100), `offset` (смещение).
+* `sort=field:asc|desc` (можно несколько через запятую).
+* Фильтры зависят от ресурса (см. ниже).
+
+### Лимиты запросов
+
+* При превышении — `429 Too Many Requests`.
+* В ответах могут присутствовать заголовки:
+
+  * `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
+
+### Идентификаторы и время
+
+* Идентификаторы — строковые, стабильные.
+* Время в API — **UTC ISO-8601** (`2025-10-04T11:00:00Z`). Отображение на фронте — по часовому поясу пользователя.
+
+### Ответ об ошибке (единый формат)
+
+```json
+{
+  "error": {
+    "code": "bad_request",
+    "message": "Неверный формат порога",
+    "details": {"field": "threshold.value"}
+  }
+}
+```
+
+Коды `code`: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate_limited`, `server_error`.
+
+### Заголовки трассировки
+
+* Ответы могут содержать `X-Request-Id` — используйте при обращении в поддержку/логах.
+
+---
+
+## Аутентификация и профиль
+
+### POST `/auth/register`
+
+Регистрация пользователя.
+
+Тело:
+
+```json
+{
+  "email": "user@example.com",
+  "password": "strong_password",
+  "timezone": "Europe/Berlin"
+}
+```
+
+Ответ `201`:
+
+```json
+{ "user_id": "u_123", "email": "user@example.com" }
+```
+
+### POST `/auth/login`
+
+```json
+{ "email": "user@example.com", "password": "strong_password" }
+```
+
+Ответ `200`:
+
+```json
+{
+  "access_token": "<jwt>",
+  "refresh_token": "<jwt>",
+  "token_type": "Bearer",
+  "expires_in_seconds": 3600
+}
+```
+
+### POST `/auth/refresh`
+
+```json
+{ "refresh_token": "<jwt>" }
+```
+
+Ответ `200`: как в `/auth/login`.
+
+### POST `/auth/logout`
+
+Инвалидирует текущий токен доступа.
+
+### POST `/auth/password/reset-request`
+
+```json
+{ "email": "user@example.com" }
+```
+
+Ответ `204`.
+
+### POST `/auth/password/reset`
+
+```json
+{ "email": "user@example.com", "code": "123456", "new_password": "..." }
+```
+
+Ответ `204`.
+
+### GET `/me`
+
+Профиль и квоты.
+Ответ:
+
+```json
+{
+  "user_id": "u_123",
+  "email": "user@example.com",
+  "timezone": "Europe/Berlin",
+  "quotas": { "max_watch_items": 50, "max_manual_checks_per_day": 20 }
+}
+```
+
+### PATCH `/me`
+
+```json
+{ "timezone": "Europe/Berlin", "name": "Max" }
+```
+
+Ответ `200`: обновлённый профиль.
+
+### DELETE `/me`
+
+Полное удаление учётной записи (право на забвение). Ответ `202`.
+
+---
+
+## Наблюдения (watch-items)
+
+Ресурс для отслеживания цены или наличия по ссылке.
+
+### Модель `WatchItem` (схема ответа, укр.)
+
+```json
+{
+  "id": "wi_123",
+  "url": "https://shop.example/product/123",
+  "domain": "shop.example",
+  "type": "price",                 // price | availability
+  "threshold": {
+    "mode": "below",               // below | change_pct | in_stock
+    "value": 27990,                // для price/below
+    "currency": "RUB",             // исходная валюта порога
+    "percent": 5                   // для change_pct
+  },
+  "check_every_minutes": 180,
+  "cooldown_hours": 6,             // не уведомлять чаще, чем раз в N часов
+  "save_snapshots": true,
+  "status": "active",              // active | paused
+  "tags": ["xiaomi","phone"],
+  "created_at": "2025-09-30T12:00:00Z",
+  "updated_at": "2025-10-01T08:00:00Z",
+  "last_checked_at": "2025-10-01T08:00:00Z"
+}
+```
+
+### GET `/watch-items`
+
+Параметры:
+`limit, offset, sort=created_at:desc`, фильтры: `domain`, `type`, `status`.
+
+Ответ `200`:
+
+```json
+{ "items": [ { "id": "wi_123", "...": "..." } ], "total": 37 }
+```
+
+### POST `/watch-items`
+
+Создать наблюдение.
+
+Тело:
+
+```json
+{
+  "url": "https://shop.example/product/123",
+  "type": "price",
+  "threshold": { "mode": "below", "value": 27990, "currency": "RUB" },
+  "check_every_minutes": 180,
+  "cooldown_hours": 6,
+  "save_snapshots": true,
+  "tags": ["xiaomi","phone"],
+  "notes": "Цель 27 990 ₽"
+}
+```
+
+Заголовок: `Idempotency-Key: <uuid>`
+Ответ `201`: объект `WatchItem`.
+
+### GET `/watch-items/{id}`
+
+Карточка наблюдения.
+
+### PATCH `/watch-items/{id}`
+
+Изменение порогов/частоты/статуса.
+
+```json
+{
+  "threshold": { "mode": "change_pct", "percent": 5 },
+  "cooldown_hours": 12,
+  "status": "active"
+}
+```
+
+Ответ `200`: обновлённый объект.
+
+### DELETE `/watch-items/{id}`
+
+Ответ `204`.
+
+### POST `/watch-items/{id}/check`
+
+Ручной запуск проверки (ставит задание в очередь). Ответ `202`.
+
+### POST `/watch-items/bulk`
+
+Пакетное создание (JSON или CSV). Ответ `201`: массив созданных `id`.
+
+---
+
+## История цены/наличия и «снимки»
+
+### GET `/watch-items/{id}/history`
+
+Параметры: `from`, `to`, `agg=raw|hour|day`.
+Ответ:
+
+```json
+{
+  "item_id": "wi_123",
+  "currency": "RUB",
+  "points": [
+    {"ts": "2025-09-28T10:00:00Z", "price": 31990},
+    {"ts": "2025-09-29T10:00:00Z", "price": 29990}
+  ]
+}
+```
+
+### GET `/watch-items/{id}/availability`
+
+История наличия:
+
+```json
+{
+  "item_id": "wi_123",
+  "events": [
+    {"ts": "2025-09-28T09:00:00Z", "status": "out_of_stock"},
+    {"ts": "2025-09-30T18:22:00Z", "status": "in_stock"}
+  ]
+}
+```
+
+### GET `/watch-items/{id}/snapshots`
+
+Список сохранённых HTML/PNG:
+
+```json
+{
+  "snapshots": [
+    {
+      "snapshot_id": "sn_789",
+      "type": "html",                // html | png
+      "size_bytes": 421337,
+      "created_at": "2025-10-01T08:00:00Z"
+    }
+  ]
+}
+```
+
+### GET `/watch-items/{id}/snapshots/{snapshotId}`
+
+Выдаёт подписанную ссылку на скачивание из хранилища:
+
+```json
+{
+  "url": "https://s3.example/...&X-Amz-Expires=300"
+}
+```
+
+---
+
+## Источники/правила извлечения (домены)
+
+### GET `/sources`
+
+Поддерживаемые домены и их состояние (успешность парсинга, наличие LLM-селекторов):
+
+```json
+{
+  "domains": [
+    {
+      "domain": "shop.example",
+      "has_llm_selectors": true,     // селекторы определены LLM
+      "success_ratio_24h": 0.97,
+      "avg_latency_ms": 1500,
+      "status": "ok"                 // ok | throttled | disabled
+    }
+  ]
+}
+```
+
+### GET `/sources/{domain}`
+
+Детали правил: действующие селекторы (определенные LLM или вручную), маски цен, пример.
+
+Ответ:
+
+```json
+{
+  "domain": "shop.example",
+  "price_selectors": ["#price",".product-price"],
+  "availability_selectors": [".instock",".availability"],
+  "currency_hints": ["₽","RUB"],
+  "selectors_source": "llm",        // llm | manual
+  "llm_confidence": 0.95,
+  "last_updated": "2025-10-01T10:00:00Z"
+}
+```
+
+### POST `/extractor/dry-run`
+
+«Сухой прогон» парсера без сохранения. Использует Playwright + LLM для определения селекторов.
+
+Тело:
+
+```json
+{ "url": "https://shop.example/product/123", "save_snapshot": false }
+```
+
+Ответ:
+
+```json
+{
+  "domain": "shop.example",
+  "price": { "value": 29990, "currency": "RUB", "raw": "29 990 ₽" },
+  "availability": "in_stock",
+  "selectors_used": { "price": "#price", "availability": ".instock" },
+  "selectors_source": "llm",
+  "llm_confidence": 0.95,
+  "snapshot_id": null
+}
+```
+
+---
+
+## Задания и очереди
+
+### GET `/jobs`
+
+Параметры: `status=pending|running|failed|done`, `domain`, `watch_item_id`, `type=check|notify|housekeeping`, `limit/offset`.
+
+Ответ:
+
+```json
+{
+  "jobs": [
+    {
+      "id": "job_123",
+      "type": "check",
+      "status": "running",
+      "domain": "shop.example",
+      "watch_item_id": "wi_123",
+      "attempt": 2,
+      "created_at": "2025-10-01T07:59:00Z",
+      "started_at": "2025-10-01T08:00:00Z",
+      "duration_ms": 1340
+    }
+  ],
+  "total": 12
+}
+```
+
+### GET `/jobs/{id}`
+
+Детали задания (включая краткие логи/причину ошибки).
+
+(Админ) **POST** `/jobs/{id}/retry` — повторить.
+(Админ) **POST** `/jobs/retry-failed?domain=...` — массово повторить.
+
+---
+
+## Уведомления и каналы
+
+### GET `/notifications`
+
+Фильтры: `status=sent|failed`, `channel=email|telegram`, `watch_item_id`.
+Ответ:
+
+```json
+{
+  "notifications": [
+    {
+      "id": "n_456",
+      "watch_item_id": "wi_123",
+      "channel": "telegram",
+      "status": "sent",
+      "subject": "Цена ниже 27 990 ₽",
+      "created_at": "2025-10-01T08:01:00Z"
+    }
+  ],
+  "total": 3
+}
+```
+
+### GET `/notifications/prefs`
+
+Настройки пользователя:
+
+```json
+{
+  "channels": { "email": true, "telegram": true },
+  "quiet_hours": { "from": "22:00", "to": "08:00" },
+  "anti_jitter": { "min_change_percent": 3, "min_interval_hours": 6 }
+}
+```
+
+### PATCH `/notifications/prefs`
+
+Изменить настройки (любой из полей).
+
+### POST `/notifications/test`
+
+Отправить тестовое уведомление по включённым каналам. Ответ `202`.
+
+### E-mail подтверждение
+
+* `POST /notifications/email/verify` → отправка кода.
+* `POST /notifications/email/confirm` → подтверждение кода.
+
+### Телеграм интеграция
+
+* `POST /integrations/telegram/link` → получить ссылку для привязки бота (возвращает токен и инструкцию).
+* `POST /integrations/telegram/webhook` — входящий вебхук бота (публичный, без JWT; проверка подписи на стороне сервера).
+
+---
+
+## Поиск и метки
+
+### GET `/search`
+
+Ищет по вашим наблюдениям/метаданным товаров. Параметры: `q`, `domain`, `tag`.
+
+Ответ:
+
+```json
+{
+  "results": [
+    { "id": "wi_123", "url": "...", "title": "Xiaomi 13T 256 ГБ", "tags": ["xiaomi","phone"] }
+  ],
+  "total": 1
+}
+```
+
+### GET `/tags`
+
+Список пользовательских меток:
+
+```json
+{ "tags": ["xiaomi","phone","gift"] }
+```
+
+### PATCH `/watch-items/{id}/tags`
+
+```json
+{ "tags": ["smartphone","sale"] }
+```
+
+---
+
+## Системное состояние и наблюдаемость
+
+### GET `/health`
+
+Простейшая проверка «жив ли процесс». Ответ `200`.
+
+### GET `/ready`
+
+Проверка готовности (доступность БД/брокера). Ответ `200` или `503`.
+
+### GET `/metrics`
+
+Метрики для Prometheus (текстовый формат). Пример метрик см. `OBSERVABILITY.md`.
+
+---
+
+## Администрирование (роль: admin)
+
+### GET `/admin/domains`
+
+Сводка по доменам: частота ошибок, среднее время ответа, доля капч, текущий режим.
+
+```json
+{
+  "domains": [
+    {
+      "domain": "shop.example",
+      "status": "ok",                    // ok | throttled | disabled
+      "error_rate_1h": 0.08,
+      "avg_latency_ms": 1700,
+      "last_error": "HTTP 403",
+      "backoff_level": 1
+    }
+  ]
+}
+```
+
+### POST `/admin/domains/{domain}/disable`
+
+Временная блокировка домена (пауза постановки задач). Ответ `204`.
+
+### GET `/admin/queues`
+
+Состояние очередей/воркеров:
+
+```json
+{
+  "queues": [
+    { "name": "queue.check", "ready": 12, "in_progress": 3, "failed_1h": 4 }
+  ]
+}
+```
+
+### POST `/admin/sources/{domain}`
+
+Обновить правила извлечения (селекторы вручную, валютные маски). Обычно селекторы определяются LLM автоматически.
+
+```json
+{
+  "price_selectors": ["#price",".product-price"],
+  "availability_selectors": [".instock",".availability"],
+  "currency_hints": ["₽","RUB"],
+  "selectors_source": "manual"
+}
+```
+
+Ответ `200`: актуальная конфигурация.
+
+### GET `/admin/audit`
+
+Журнал действий администраторов/системных обновлений.
+
+---
+
+## Вспомогательные схемы
+
+### Схема порога `threshold`
+
+```json
+// режим "ниже значения"
+{ "mode": "below", "value": 27990, "currency": "RUB" }
+
+// режим "изменение на X%"
+{ "mode": "change_pct", "percent": 5 }
+
+// режим "наличие"
+{ "mode": "in_stock" }
+```
+
+### Формат события «уведомление»
+
+```json
+{
+  "id": "n_456",
+  "watch_item_id": "wi_123",
+  "channel": "email",
+  "status": "sent",
+  "payload": {
+    "title": "Xiaomi 13T",
+    "url": "https://shop.example/...",
+    "old_price": { "value": 31990, "currency": "RUB" },
+    "new_price": { "value": 27990, "currency": "RUB" },
+    "availability": "in_stock"
+  },
+  "created_at": "2025-10-01T08:01:00Z"
+}
+```
+
+---
+
+## Примеры запросов (кратко)
+
+### Создать наблюдение
+
+```bash
+curl -X POST https://host/api/v1/watch-items \
+ -H "Authorization: Bearer $TOKEN" \
+ -H "Content-Type: application/json" \
+ -H "Idempotency-Key: $(uuidgen)" \
+ -d '{
+  "url":"https://shop.example/product/123",
+  "type":"price",
+  "threshold":{"mode":"below","value":27990,"currency":"RUB"},
+  "check_every_minutes":180,
+  "cooldown_hours":6,
+  "save_snapshots":true
+ }'
+```
+
+### История с дневной агрегацией
+
+```bash
+curl "https://host/api/v1/watch-items/wi_123/history?agg=day&from=2025-09-01&to=2025-10-01" \
+ -H "Authorization: Bearer $TOKEN"
+```
+
+### Сухой прогон парсера
+
+```bash
+curl -X POST https://host/api/v1/extractor/dry-run \
+ -H "Authorization: Bearer $TOKEN" \
+ -H "Content-Type: application/json" \
+ -d '{"url":"https://shop.example/product/123","save_snapshot":false}'
+```
