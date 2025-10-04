@@ -1,0 +1,215 @@
+// In-memory база данных для моков
+import { v4 as uuidv4 } from 'uuid'
+
+export interface User {
+  id: string
+  email: string
+  password: string
+  timezone: string
+}
+
+export type Threshold =
+  | {
+      mode: 'below'
+      value: number
+      currency: string
+    }
+  | {
+      mode: 'change_pct'
+      percent: number
+    }
+  | {
+      mode: 'in_stock'
+    }
+
+export interface WatchItem {
+  id: string
+  url: string
+  domain: string
+  type: 'price' | 'availability'
+  threshold: Threshold
+  check_every_minutes: number
+  cooldown_hours: number
+  save_snapshots: boolean
+  status: 'active' | 'paused'
+  created_at: string
+  updated_at: string
+  last_checked_at: string | null
+}
+
+export interface Notification {
+  id: string
+  watch_item_id: string
+  channel: 'email' | 'telegram'
+  status: 'sent' | 'failed'
+  subject: string
+  created_at: string
+}
+
+export interface PricePoint {
+  ts: string
+  price: number
+}
+
+export interface Snapshot {
+  snapshot_id: string
+  type: 'html' | 'png'
+  size_bytes: number
+  created_at: string
+}
+
+class MockDatabase {
+  users: User[] = []
+  watchItems: WatchItem[] = []
+  notifications: Notification[] = []
+  priceHistory: Map<string, PricePoint[]> = new Map()
+  snapshots: Map<string, Snapshot[]> = new Map()
+
+  constructor() {
+    this.seedData()
+  }
+
+  private seedData(): void {
+    // Создаем тестового пользователя с паролем 'password123'
+    this.createUser('user@example.com', 'password123', 'Europe/Moscow')
+
+    // Создаем несколько watch items
+    const item1 = this.createWatchItem({
+      url: 'https://www.ozon.ru/product/xiaomi-13t-256gb-12gb-ram-543210/',
+      type: 'price',
+      threshold: { mode: 'below', value: 27990, currency: 'RUB' },
+      check_every_minutes: 180,
+      cooldown_hours: 6,
+      save_snapshots: true,
+    })
+
+    const item2 = this.createWatchItem({
+      url: 'https://www.wildberries.ru/catalog/123456/detail.aspx',
+      type: 'availability',
+      threshold: { mode: 'in_stock' },
+      check_every_minutes: 60,
+      cooldown_hours: 12,
+      save_snapshots: false,
+    })
+
+    // Генерируем историю цен
+    this.generatePriceHistory(item1.id, 31990, 27990, 30)
+    this.generatePriceHistory(item2.id, 15990, 14990, 20)
+
+    // Добавляем уведомления
+    this.notifications.push({
+      id: uuidv4(),
+      watch_item_id: item1.id,
+      channel: 'telegram',
+      status: 'sent',
+      subject: 'Цена ниже 27 990 ₽',
+      created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    })
+  }
+
+  createUser(email: string, password: string, timezone: string): User {
+    const user: User = {
+      id: uuidv4(),
+      email,
+      password,
+      timezone,
+    }
+    this.users.push(user)
+    return user
+  }
+
+  createToken(userId: string): string {
+    return `mock_token_${userId}_${Date.now()}`
+  }
+
+  createWatchItem(data: {
+    url: string
+    type: 'price' | 'availability'
+    threshold: Threshold
+    check_every_minutes: number
+    cooldown_hours: number
+    save_snapshots: boolean
+  }): WatchItem {
+    const domain = new URL(data.url).hostname.replace('www.', '')
+
+    const now = new Date().toISOString()
+    const item: WatchItem = {
+      id: uuidv4(),
+      url: data.url,
+      domain,
+      type: data.type,
+      threshold: data.threshold,
+      check_every_minutes: data.check_every_minutes,
+      cooldown_hours: data.cooldown_hours,
+      save_snapshots: data.save_snapshots,
+      status: 'active',
+      created_at: now,
+      updated_at: now,
+      last_checked_at: new Date(Date.now() - 3600000).toISOString(),
+    }
+
+    this.watchItems.push(item)
+    return item
+  }
+
+  generatePriceHistory(itemId: string, startPrice: number, endPrice: number, days: number): void {
+    const points: PricePoint[] = []
+    const priceStep = (endPrice - startPrice) / days
+
+    for (let i = days; i >= 0; i -= 1) {
+      const date = new Date()
+      date.setDate(date.getDate() - i)
+
+      // Добавляем немного случайности
+      const randomVariation = (Math.random() - 0.5) * 1000
+      const price = Math.round(startPrice + priceStep * (days - i) + randomVariation)
+
+      points.push({
+        ts: date.toISOString(),
+        price,
+      })
+    }
+
+    this.priceHistory.set(itemId, points)
+  }
+
+  getPriceHistory(itemId: string, agg: 'raw' | 'hour' | 'day' = 'raw'): PricePoint[] {
+    const history = this.priceHistory.get(itemId) ?? []
+
+    if (agg === 'day') {
+      // Агрегируем по дням (берем последнюю точку каждого дня)
+      const byDay = new Map<string, PricePoint>()
+      history.forEach((point) => {
+        const day = point.ts.split('T')[0]
+        byDay.set(day, point)
+      })
+      return Array.from(byDay.values())
+    }
+
+    return history
+  }
+
+  getSnapshots(itemId: string): Snapshot[] {
+    if (!this.snapshots.has(itemId)) {
+      // Генерируем фейковые снимки
+      this.snapshots.set(itemId, [
+        {
+          snapshot_id: uuidv4(),
+          type: 'html',
+          size_bytes: 421337,
+          created_at: new Date(Date.now() - 86400000).toISOString(),
+        },
+        {
+          snapshot_id: uuidv4(),
+          type: 'png',
+          size_bytes: 128456,
+          created_at: new Date(Date.now() - 86400000).toISOString(),
+        },
+      ])
+    }
+
+    return this.snapshots.get(itemId) ?? []
+  }
+}
+
+export const db = new MockDatabase()

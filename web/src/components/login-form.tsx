@@ -1,3 +1,6 @@
+import { Link, useNavigate } from "react-router-dom"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,13 +18,50 @@ import {
   FieldSeparator,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { authAPI } from "@/lib/api"
+import { useAuth } from "@/contexts/AuthContext"
+
+interface LoginFormData {
+  email: string
+  password: string
+}
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const navigate = useNavigate()
+  const { login } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  
+  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
+    defaultValues: {
+      email: 'user@example.com',
+      password: 'password123'
+    }
+  })
+
+  const onSubmit = async (data: LoginFormData) => {
+    setIsLoading(true)
+    setError(null)
+    
+    try {
+      const response = await authAPI.login(data.email, data.password)
+      login(response.access_token, response.refresh_token)
+      navigate('/dashboard')
+    } catch (err: unknown) {
+      const errorMessage = err && typeof err === 'object' && 'response' in err 
+        ? (err as { response?: { data?: { error?: { message?: string } } } }).response?.data?.error?.message 
+        : undefined
+      setError(errorMessage || 'Ошибка входа. Проверьте данные.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
+    <div className={cn("flex flex-col gap-5", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Добро пожаловать</CardTitle>
@@ -30,8 +70,8 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
-            <FieldGroup>
+          <form onSubmit={handleSubmit(onSubmit)}>
+            <FieldGroup className="gap-5">
               <Field>
                 <Button variant="outline" type="button">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -55,31 +95,54 @@ export function LoginForm({
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
                 Или продолжить с
               </FieldSeparator>
+              {error && (
+                <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
               <Field>
                 <FieldLabel htmlFor="email">Электронная почта</FieldLabel>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="m@example.com"
-                  required
+                  placeholder="user@example.com"
+                  {...register("email", { required: true })}
                 />
+                {errors.email && (
+                  <span className="text-sm text-destructive">Email обязателен</span>
+                )}
               </Field>
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Пароль</FieldLabel>
-                  <a
-                    href="#"
+                  <Link
+                    to="/forgot-password"
                     className="ml-auto text-sm underline-offset-4 hover:underline"
                   >
                     Забыли пароль?
-                  </a>
+                  </Link>
                 </div>
-                <Input id="password" type="password" required />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  {...register("password", { required: true })}
+                />
+                {errors.password && (
+                  <span className="text-sm text-destructive">Пароль обязателен</span>
+                )}
               </Field>
               <Field>
-                <Button type="submit">Войти</Button>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? 'Вход...' : 'Войти'}
+                </Button>
                 <FieldDescription className="text-center">
-                  Нет аккаунта? <a href="#">Зарегистрироваться</a>
+                  Нет аккаунта?{" "}
+                  <Link
+                    to="/signup"
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Зарегистрироваться
+                  </Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>

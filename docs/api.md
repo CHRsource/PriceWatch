@@ -37,6 +37,7 @@
 
 * Идентификаторы — строковые, стабильные.
 * Время в API — **UTC ISO-8601** (`2025-10-04T11:00:00Z`). Отображение на фронте — по часовому поясу пользователя.
+* Часовые пояса пользователей — формат **IANA** (например: `Europe/Moscow`, `Asia/Vladivostok`). На фронтенде отображаются в формате МСК±N для удобства российских пользователей.
 
 ### Ответ об ошибке (единый формат)
 
@@ -70,9 +71,23 @@
 {
   "email": "user@example.com",
   "password": "strong_password",
-  "timezone": "Europe/Berlin"
+  "timezone": "Europe/Moscow"
 }
 ```
+
+**Примеры значений `timezone` (формат IANA):**
+
+* `Europe/Kaliningrad` — Калининград (UTC+2)
+* `Europe/Moscow` — Москва (UTC+3), значение по умолчанию
+* `Europe/Samara` — Самара (UTC+4)
+* `Asia/Yekaterinburg` — Екатеринбург (UTC+5)
+* `Asia/Omsk` — Омск (UTC+6)
+* `Asia/Krasnoyarsk` — Красноярск (UTC+7)
+* `Asia/Irkutsk` — Иркутск (UTC+8)
+* `Asia/Yakutsk` — Якутск (UTC+9)
+* `Asia/Vladivostok` — Владивосток (UTC+10)
+* `Asia/Magadan` — Магадан (UTC+11)
+* `Asia/Kamchatka` — Камчатка (UTC+12)
 
 Ответ `201`:
 
@@ -134,7 +149,7 @@
 {
   "user_id": "u_123",
   "email": "user@example.com",
-  "timezone": "Europe/Berlin",
+  "timezone": "Europe/Moscow",
   "quotas": { "max_watch_items": 50, "max_manual_checks_per_day": 20 }
 }
 ```
@@ -142,7 +157,7 @@
 ### PATCH `/me`
 
 ```json
-{ "timezone": "Europe/Berlin", "name": "Max" }
+{ "timezone": "Asia/Vladivostok", "name": "Max" }
 ```
 
 Ответ `200`: обновлённый профиль.

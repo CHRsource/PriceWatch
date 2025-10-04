@@ -25,6 +25,7 @@ erDiagram
         uuid id PK
         string email UK
         string password_hash
+        string timezone "IANA format"
         string telegram_chat_id
         timestamp created_at
     }
@@ -82,6 +83,7 @@ CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
+    timezone VARCHAR(100) DEFAULT 'Europe/Moscow',  -- Формат IANA (например, Europe/Moscow, Asia/Vladivostok)
     telegram_chat_id VARCHAR(100),  -- Опционально для Telegram уведомлений
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
@@ -95,8 +97,23 @@ CREATE INDEX idx_users_email ON users(email);
 * `id` — первичный ключ
 * `email` — уникальный, для входа и email-уведомлений
 * `password_hash` — bcrypt hash пароля
+* `timezone` — часовой пояс пользователя в формате IANA (например: `Europe/Moscow`, `Asia/Vladivostok`). Используется для отображения времени на фронтенде и настройки тихих часов. На фронтенде отображается в формате МСК±N для удобства пользователей.
 * `telegram_chat_id` — опционально, для Telegram уведомлений
 * `created_at`, `updated_at` — временные метки
+
+**Примеры значений timezone (IANA):**
+
+* `Europe/Kaliningrad` — Калининград (UTC+2), отображается как МСК-1
+* `Europe/Moscow` — Москва (UTC+3), значение по умолчанию, отображается как МСК
+* `Europe/Samara` — Самара (UTC+4), отображается как МСК+1
+* `Asia/Yekaterinburg` — Екатеринбург (UTC+5), отображается как МСК+2
+* `Asia/Omsk` — Омск (UTC+6), отображается как МСК+3
+* `Asia/Krasnoyarsk` — Красноярск (UTC+7), отображается как МСК+4
+* `Asia/Irkutsk` — Иркутск (UTC+8), отображается как МСК+5
+* `Asia/Yakutsk` — Якутск (UTC+9), отображается как МСК+6
+* `Asia/Vladivostok` — Владивосток (UTC+10), отображается как МСК+7
+* `Asia/Magadan` — Магадан (UTC+11), отображается как МСК+8
+* `Asia/Kamchatka` — Камчатка (UTC+12), отображается как МСК+9
 
 ---
 

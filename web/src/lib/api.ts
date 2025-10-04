@@ -1,0 +1,82 @@
+import axios, { type InternalAxiosRequestConfig } from 'axios'
+
+const API_URL = import.meta.env.VITE_API_URL || '/api/v1'
+
+export const apiClient = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Перехватчик запросов для добавления JWT токена
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const token = sessionStorage.getItem('access_token')
+    
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// Перехватчик ответов для обработки 401 ошибок
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config
+
+    // Если получили 401 и еще не пытались обновить токен
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true
+
+      const refreshToken = sessionStorage.getItem('refresh_token')
+      
+      if (refreshToken) {
+        try {
+          const response = await axios.post(`${API_URL}/auth/refresh`, {
+            refresh_token: refreshToken,
+          })
+
+          const { access_token, refresh_token: newRefreshToken } = response.data
+
+          sessionStorage.setItem('access_token', access_token)
+          sessionStorage.setItem('refresh_token', newRefreshToken)
+
+          originalRequest.headers.Authorization = `Bearer ${access_token}`
+          return apiClient(originalRequest)
+        } catch (refreshError) {
+          // Если refresh не удался, очищаем токены и редиректим на логин
+          sessionStorage.removeItem('access_token')
+          sessionStorage.removeItem('refresh_token')
+          window.location.href = '/login'
+          return Promise.reject(refreshError)
+        }
+      }
+    }
+
+    return Promise.reject(error)
+  }
+)
+
+// API методы для аутентификации
+export const authAPI = {
+  login: async (email: string, password: string) => {
+    const response = await apiClient.post('/auth/login', { email, password })
+    return response.data
+  },
+  
+  register: async (email: string, password: string, timezone: string) => {
+    const response = await apiClient.post('/auth/register', { email, password, timezone })
+    return response.data
+  },
+  
+  logout: async () => {
+    await apiClient.post('/auth/logout')
+  },
+}
