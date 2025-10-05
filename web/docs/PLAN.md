@@ -47,7 +47,7 @@
 - [x] Protected Routes (auth guard)
 - [x] Дизайн Forgot Password flow (форма + подтверждение кода)
 - [x] MSW моки для восстановления пароля (`/auth/forgot`, `/auth/reset`)
-- [x] Toast уведомления об ошибках
+- [ ] Toast уведомления об ошибках
 - [x] Автологаут при мок-401
 
 **Критерии готовности:**
@@ -69,12 +69,12 @@
 - [x] Дизайн Dashboard: таблица наблюдений (TanStack Table)
 - [x] Колонки: URL, домен, тип, порог, статус, последняя проверка
 - [x] MSW моки для `GET /watch-items` (список с пагинацией)
-- [ ] Дизайн CreateItemDialog + мок `POST /watch-items`
-- [ ] Дизайн EditItemDialog + мок `PATCH /watch-items/{id}`
-- [ ] Удаление с подтверждением + мок `DELETE /watch-items/{id}`
-- [ ] Кнопка "Run check now" → мок `POST /watch-items/{id}/check` (UI готов, нужна интеграция)
+- [ ] Дизайн CreateItemDialog + мок `POST /watch-items` (MSW мок готов)
+- [ ] Дизайн EditItemDialog + мок `PATCH /watch-items/{id}` (MSW мок готов)
+- [ ] Удаление с подтверждением + мок `DELETE /watch-items/{id}` (MSW мок готов)
+- [ ] Кнопка "Run check now" → мок `POST /watch-items/{id}/check` (UI + MSW мок готовы, нужна интеграция)
 - [x] Дизайн карточек статистики (всего наблюдений, активных, срабатываний)
-- [x] Пагинация + сортировка + фильтры (домен, статус)
+- [ ] Пагинация + сортировка + фильтры (домен, статус)
 - [ ] Skeleton loaders для всех загрузок
 - [ ] **Интеграция Dashboard с MSW API (заменить data.json на реальные запросы)**
 
@@ -82,7 +82,7 @@
 
 - [ ] CRUD операции работают через MSW без ошибок
 - [ ] Ручная проверка запускается (мок) и статус обновляется
-- [x] Таблица корректно фильтруется и сортируется
+- [ ] Таблица корректно фильтруется и сортируется
 - [ ] Polling обновляет мок-данные каждые 30 сек (нужен TanStack Query)
 - [x] Дизайн Dashboard завершён и адаптивен
 
@@ -98,10 +98,10 @@
 
 - [ ] Маршрут `/item/:id`
 - [ ] Дизайн карточки настроек (WatchItemForm)
-- [ ] MSW мок для `GET /watch-items/{id}`
-- [ ] MSW мок для `GET /watch-items/{id}/history` (с параметрами периода)
-- [ ] График истории цены (Recharts) с выбором периода (7/30/90 дней)
-- [ ] MSW мок для `GET /watch-items/{id}/snapshots`
+- [x] MSW мок для `GET /watch-items/{id}`
+- [x] MSW мок для `GET /watch-items/{id}/history` (с параметрами периода)
+- [x] График истории цены (Recharts) с выбором периода (7/30/90 дней) - компонент готов
+- [x] MSW мок для `GET /watch-items/{id}/snapshots`
 - [ ] Дизайн галереи снимков HTML/PNG
 - [ ] Кнопка скачивания снимка (мок подписанной ссылки)
 - [ ] Breadcrumbs навигация
@@ -125,14 +125,14 @@
 **Задачи:**
 
 - [ ] Дизайн страницы `/notifications`
-- [ ] MSW мок для `GET /notifications`
+- [x] MSW мок для `GET /notifications`
 - [ ] Дизайн ленты уведомлений (таблица: дата, товар, канал, статус)
 - [ ] Дизайн формы Preferences (NotificationPrefsForm)
   - Каналы (email/telegram), тихие часы, анти-дребезг
-- [ ] MSW мок для `GET/PATCH /notifications/prefs`
-- [ ] Кнопка "Send test notification" + мок `POST /notifications/test`
-- [ ] Дизайн Email verification flow (мок)
-- [ ] Дизайн Telegram link dialog (мок)
+- [x] MSW мок для `GET/PATCH /notifications/prefs`
+- [x] Кнопка "Send test notification" + мок `POST /notifications/test`
+- [x] Дизайн Email verification flow (мок)
+- [x] Дизайн Telegram link dialog (мок) - MSW мок готов
 
 **Критерии готовности:**
 
@@ -152,12 +152,12 @@
 **Задачи:**
 
 - [ ] Дизайн страницы `/settings`
-- [ ] MSW мок для `GET/PATCH /me`
+- [x] MSW мок для `GET/PATCH /me`
 - [ ] Дизайн формы профиля (ProfileForm): timezone, name
 - [ ] Дизайн карточки квот (Usage Indicator) с мок-данными
-- [ ] Дизайн Telegram интеграции (link/unlink) + MSW моки
-- [ ] Email verification status (мок)
-- [ ] Кнопка "Delete account" с двойным подтверждением + мок `DELETE`
+- [x] Дизайн Telegram интеграции (link/unlink) + MSW моки
+- [x] Email verification status (мок)
+- [x] Кнопка "Delete account" с двойным подтверждением + мок `DELETE`
 
 **Критерии готовности:**
 
@@ -177,12 +177,12 @@
 **Задачи:**
 
 - [ ] Дизайн страницы `/sources`
-- [ ] MSW мок для `GET /sources`
+- [x] MSW мок для `GET /sources`
 - [ ] Дизайн таблицы доменов (ozon.ru, wildberries.ru)
 - [ ] Карточки с мок-метриками (success ratio, latency, status)
 - [ ] Дизайн Dry-run тестера (DryRunTester)
   - Форма ввода URL
-  - MSW мок для `POST /extractor/dry-run`
+  - [x] MSW мок для `POST /extractor/dry-run`
   - Отображение мок-результата парсинга (цена, наличие, селекторы)
 
 **Критерии готовности:**
@@ -273,9 +273,9 @@
 
 | Stage | Название | Длительность | Статус |
 |-------|----------|--------------|--------|
-| 0 | Setup | 1 день | ✅ Done |
-| 1 | Аутентификация | 2 дня | ✅ Done (80%) |
-| 2 | Dashboard | 3 дня | 🔄 In Progress (40%) |
+| 0 | Setup | 1 день | ✅ Done (95%) |
+| 1 | Аутентификация | 2 дня | ✅ Done (75%) |
+| 2 | Dashboard | 3 дня | 🔄 In Progress (50%) |
 | 3 | Детальная страница | 2 дня | ⏳ Pending |
 | 4 | Уведомления | 2 дня | ⏳ Pending |
 | 5 | Настройки | 1 день | ⏳ Pending |
@@ -283,7 +283,7 @@
 | 7 | Полировка | 1 день | ⏳ Pending |
 | 8 | Тестирование | 2 дня | ⏳ Pending |
 | 9 | Деплой | 1 день | ⏳ Pending |
-| **Итого** | | **16 дней** | **~20% готовности** |
+| **Итого** | | **16 дней** | **~35% готовности** |
 
 ---
 

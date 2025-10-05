@@ -202,7 +202,7 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
 
                       {/* Правая часть - график */}
                       <div className="flex-1 bg-muted/30 rounded-lg border flex flex-col">
-                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b bg-muted/50">
+                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b">
                           <span className="text-xs font-medium text-muted-foreground">
                             График цен
                           </span>
