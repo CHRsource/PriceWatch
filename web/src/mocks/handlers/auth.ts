@@ -69,12 +69,62 @@ export const authHandlers = [
   }),
 
   // POST /auth/password/reset-request
-  http.post(`${API_URL}/auth/password/reset-request`, () => {
+  http.post(`${API_URL}/auth/password/reset-request`, async ({ request }) => {
+    const body = await request.json() as { email: string }
+    
+    // Проверяем существует ли пользователь
+    const user = db.users.find(u => u.email === body.email)
+    if (!user) {
+      // Возвращаем 204 даже если пользователь не найден (безопасность)
+      return HttpResponse.json(null, { status: 204 })
+    }
+
+    // Генерируем код
+    const code = db.createResetCode(body.email)
+    console.log(`📧 Password reset code sent to ${body.email}: ${code}`)
+    
     return HttpResponse.json(null, { status: 204 })
   }),
 
+  // POST /auth/password/verify-code
+  http.post(`${API_URL}/auth/password/verify-code`, async ({ request }) => {
+    const body = await request.json() as { email: string; code: string }
+    
+    const isValid = db.verifyResetCode(body.email, body.code)
+    
+    if (!isValid) {
+      return HttpResponse.json(
+        { error: { code: 'bad_request', message: 'Неверный или истекший код' } },
+        { status: 400 }
+      )
+    }
+
+    return HttpResponse.json({ verified: true }, { status: 200 })
+  }),
+
   // POST /auth/password/reset
-  http.post(`${API_URL}/auth/password/reset`, () => {
+  http.post(`${API_URL}/auth/password/reset`, async ({ request }) => {
+    const body = await request.json() as { email: string; code: string; new_password: string }
+    
+    // Проверяем код
+    const isValid = db.verifyResetCode(body.email, body.code)
+    if (!isValid) {
+      return HttpResponse.json(
+        { error: { code: 'bad_request', message: 'Неверный или истекший код' } },
+        { status: 400 }
+      )
+    }
+
+    // Сбрасываем пароль
+    const success = db.resetPassword(body.email, body.new_password)
+    if (!success) {
+      return HttpResponse.json(
+        { error: { code: 'not_found', message: 'Пользователь не найден' } },
+        { status: 404 }
+      )
+    }
+
+    console.log(`✅ Password reset successful for ${body.email}`)
     return HttpResponse.json(null, { status: 204 })
   }),
 ]

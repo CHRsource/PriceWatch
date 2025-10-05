@@ -79,4 +79,21 @@ export const authAPI = {
   logout: async () => {
     await apiClient.post('/auth/logout')
   },
+
+  requestPasswordReset: async (email: string) => {
+    await apiClient.post('/auth/password/reset-request', { email })
+  },
+
+  verifyResetCode: async (email: string, code: string) => {
+    const response = await apiClient.post('/auth/password/verify-code', { email, code })
+    return response.data
+  },
+
+  resetPassword: async (email: string, code: string, newPassword: string) => {
+    await apiClient.post('/auth/password/reset', { 
+      email, 
+      code, 
+      new_password: newPassword 
+    })
+  },
 }

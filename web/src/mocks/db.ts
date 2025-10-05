@@ -58,12 +58,19 @@ export interface Snapshot {
   created_at: string
 }
 
+export interface ResetCode {
+  email: string
+  code: string
+  expiresAt: number
+}
+
 class MockDatabase {
   users: User[] = []
   watchItems: WatchItem[] = []
   notifications: Notification[] = []
   priceHistory: Map<string, PricePoint[]> = new Map()
   snapshots: Map<string, Snapshot[]> = new Map()
+  resetCodes: ResetCode[] = []
 
   constructor() {
     this.seedData()
@@ -209,6 +216,47 @@ class MockDatabase {
     }
 
     return this.snapshots.get(itemId) ?? []
+  }
+
+  createResetCode(email: string): string {
+    // Генерируем 6-значный код
+    const code = Math.floor(100000 + Math.random() * 900000).toString()
+    const expiresAt = Date.now() + 15 * 60 * 1000 // 15 минут
+
+    // Удаляем старые коды для этого email
+    this.resetCodes = this.resetCodes.filter((rc) => rc.email !== email)
+
+    this.resetCodes.push({ email, code, expiresAt })
+    console.log(`🔑 Reset code for ${email}: ${code}`)
+    return code
+  }
+
+  verifyResetCode(email: string, code: string): boolean {
+    const resetCode = this.resetCodes.find((rc) => rc.email === email && rc.code === code)
+
+    if (!resetCode) {
+      return false
+    }
+
+    if (Date.now() > resetCode.expiresAt) {
+      // Код истек
+      this.resetCodes = this.resetCodes.filter((rc) => rc.email !== email)
+      return false
+    }
+
+    return true
+  }
+
+  resetPassword(email: string, newPassword: string): boolean {
+    const user = this.users.find((u) => u.email === email)
+    if (!user) {
+      return false
+    }
+
+    user.password = newPassword
+    // Удаляем использованный код
+    this.resetCodes = this.resetCodes.filter((rc) => rc.email !== email)
+    return true
   }
 }
 
