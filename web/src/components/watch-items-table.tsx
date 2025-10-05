@@ -1,11 +1,10 @@
-import * as React from "react"
 import {
   IconCircleCheckFilled,
   IconDotsVertical,
-  IconPlayerPlay,
-  IconPlayerPause,
-  IconTrash,
   IconExternalLink,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconTrash,
 } from "@tabler/icons-react"
 import {
   type ColumnDef,
@@ -19,9 +18,9 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table"
+import * as React from "react"
 import { toast } from "sonner"
 
-import { type WatchItem } from "@/lib/schemas/watch-item"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -39,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { type WatchItem } from "@/lib/schemas/watch-item"
 
 const columns: ColumnDef<WatchItem>[] = [
   {
@@ -46,8 +46,9 @@ const columns: ColumnDef<WatchItem>[] = [
     header: "Товар",
     cell: ({ row }) => {
       const domain = row.original.domain
-      const domainBadgeColor = domain === "ozon.ru" ? "bg-blue-500/10 text-blue-500" : "bg-purple-500/10 text-purple-500"
-      
+      const domainBadgeColor =
+        domain === "ozon.ru" ? "bg-blue-500/10 text-blue-500" : "bg-purple-500/10 text-purple-500"
+
       return (
         <div className="flex flex-col gap-1">
           <div className="font-medium">{row.original.productName}</div>
@@ -76,16 +77,17 @@ const columns: ColumnDef<WatchItem>[] = [
       const current = row.original.currentPrice
       const previous = row.original.previousPrice
       const priceChange = previous - current
-      const priceChangePercent = previous > 0 ? ((priceChange / previous) * 100).toFixed(1) : '0'
-      
+      const priceChangePercent = previous > 0 ? ((priceChange / previous) * 100).toFixed(1) : "0"
+
       return (
         <div className="flex flex-col gap-1">
           <div className="font-semibold tabular-nums">
-            {current.toLocaleString('ru-RU')} {row.original.currency}
+            {current.toLocaleString("ru-RU")} {row.original.currency}
           </div>
           {priceChange !== 0 && (
-            <div className={`text-xs ${priceChange > 0 ? 'text-green-500' : 'text-red-500'}`}>
-              {priceChange > 0 ? '↓' : '↑'} {Math.abs(priceChange).toLocaleString('ru-RU')} ({priceChangePercent}%)
+            <div className={`text-xs ${priceChange > 0 ? "text-green-500" : "text-red-500"}`}>
+              {priceChange > 0 ? "↓" : "↑"} {Math.abs(priceChange).toLocaleString("ru-RU")} (
+              {priceChangePercent}%)
             </div>
           )}
         </div>
@@ -99,8 +101,7 @@ const columns: ColumnDef<WatchItem>[] = [
       <Badge variant="outline" className={row.original.inStock ? "text-green-500" : "text-red-500"}>
         {row.original.inStock ? (
           <>
-            <IconCircleCheckFilled className="size-3.5" />
-            В наличии
+            <IconCircleCheckFilled className="size-3.5" />В наличии
           </>
         ) : (
           <>Нет в наличии</>
@@ -113,16 +114,16 @@ const columns: ColumnDef<WatchItem>[] = [
     header: "Условие",
     cell: ({ row }) => {
       const mode = row.original.thresholdMode
-      let label = ''
-      
-      if (mode === 'below' && row.original.thresholdValue) {
-        label = `< ${row.original.thresholdValue.toLocaleString('ru-RU')} ₽`
-      } else if (mode === 'change_pct' && row.original.thresholdPercent) {
+      let label = ""
+
+      if (mode === "below" && row.original.thresholdValue) {
+        label = `< ${row.original.thresholdValue.toLocaleString("ru-RU")} ₽`
+      } else if (mode === "change_pct" && row.original.thresholdPercent) {
         label = `Изменение ≥ ${row.original.thresholdPercent}%`
-      } else if (mode === 'in_stock') {
-        label = 'Появление в наличии'
+      } else if (mode === "in_stock") {
+        label = "Появление в наличии"
       }
-      
+
       return (
         <Badge variant="outline" className="text-muted-foreground px-1.5">
           {label}
@@ -136,8 +137,11 @@ const columns: ColumnDef<WatchItem>[] = [
     cell: ({ row }) => {
       const status = row.original.status
       return (
-        <Badge variant="outline" className={status === 'active' ? "text-green-500" : "text-gray-500"}>
-          {status === 'active' ? (
+        <Badge
+          variant="outline"
+          className={status === "active" ? "text-green-500" : "text-gray-500"}
+        >
+          {status === "active" ? (
             <>
               <IconPlayerPlay className="size-3.5" />
               Активно
@@ -159,8 +163,8 @@ const columns: ColumnDef<WatchItem>[] = [
       const date = new Date(row.original.lastCheckedAt)
       const now = new Date()
       const diffMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60))
-      
-      let timeAgo = ''
+
+      let timeAgo = ""
       if (diffMinutes < 60) {
         timeAgo = `${diffMinutes} мин назад`
       } else if (diffMinutes < 1440) {
@@ -168,21 +172,15 @@ const columns: ColumnDef<WatchItem>[] = [
       } else {
         timeAgo = `${Math.floor(diffMinutes / 1440)} дн назад`
       }
-      
-      return (
-        <div className="text-sm text-muted-foreground">
-          {timeAgo}
-        </div>
-      )
+
+      return <div className="text-sm text-muted-foreground">{timeAgo}</div>
     },
   },
   {
     accessorKey: "notificationCount",
     header: "Уведомления",
     cell: ({ row }) => (
-      <div className="text-center tabular-nums">
-        {row.original.notificationCount}
-      </div>
+      <div className="text-center tabular-nums">{row.original.notificationCount}</div>
     ),
   },
   {
@@ -200,21 +198,20 @@ const columns: ColumnDef<WatchItem>[] = [
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={() => {
-            toast.promise(
-              new Promise((resolve) => setTimeout(resolve, 1000)),
-              {
-                loading: 'Запуск проверки...',
-                success: 'Проверка запущена',
-                error: 'Ошибка',
-              }
-            )
-          }}>
+          <DropdownMenuItem
+            onClick={() => {
+              toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+                loading: "Запуск проверки...",
+                success: "Проверка запущена",
+                error: "Ошибка",
+              })
+            }}
+          >
             <IconPlayerPlay className="size-4" />
             Проверить сейчас
           </DropdownMenuItem>
           <DropdownMenuItem>
-            {row.original.status === 'active' ? (
+            {row.original.status === "active" ? (
               <>
                 <IconPlayerPause className="size-4" />
                 Приостановить
@@ -226,12 +223,8 @@ const columns: ColumnDef<WatchItem>[] = [
               </>
             )}
           </DropdownMenuItem>
-          <DropdownMenuItem>
-            Редактировать
-          </DropdownMenuItem>
-          <DropdownMenuItem>
-            Открыть детали
-          </DropdownMenuItem>
+          <DropdownMenuItem>Редактировать</DropdownMenuItem>
+          <DropdownMenuItem>Открыть детали</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive">
             <IconTrash className="size-4" />
@@ -243,17 +236,10 @@ const columns: ColumnDef<WatchItem>[] = [
   },
 ]
 
-export function WatchItemsTable({
-  data: initialData,
-}: {
-  data: WatchItem[]
-}) {
+export function WatchItemsTable({ data: initialData }: { data: WatchItem[] }) {
   const [data] = React.useState(() => initialData)
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({})
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  )
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -291,10 +277,7 @@ export function WatchItemsTable({
                     <TableHead key={header.id} colSpan={header.colSpan}>
                       {header.isPlaceholder
                         ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                        : flexRender(header.column.columnDef.header, header.getContext())}
                     </TableHead>
                   )
                 })}
@@ -304,10 +287,7 @@ export function WatchItemsTable({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
+                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -317,10 +297,7 @@ export function WatchItemsTable({
               ))
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
+                <TableCell colSpan={columns.length} className="h-24 text-center">
                   Нет данных
                 </TableCell>
               </TableRow>
@@ -328,7 +305,7 @@ export function WatchItemsTable({
           </TableBody>
         </Table>
       </div>
-      
+
       <div className="flex items-center justify-between px-4">
         <div className="text-muted-foreground text-sm">
           Показано {table.getRowModel().rows.length} из {data.length} наблюдений
@@ -343,8 +320,7 @@ export function WatchItemsTable({
             Назад
           </Button>
           <div className="text-sm">
-            Страница {table.getState().pagination.pageIndex + 1} из{" "}
-            {table.getPageCount()}
+            Страница {table.getState().pagination.pageIndex + 1} из {table.getPageCount()}
           </div>
           <Button
             variant="outline"

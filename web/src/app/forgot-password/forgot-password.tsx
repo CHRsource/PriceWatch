@@ -1,5 +1,6 @@
-import { useState } from "react"
 import { ShoppingCart } from "lucide-react"
+import { useState } from "react"
+
 import { ForgotPasswordForm } from "@/components/forgot-password-form"
 import { OTPVerificationForm } from "@/components/otp-verification-form"
 import { ResetPasswordForm } from "@/components/reset-password-form"
@@ -75,9 +76,7 @@ export default function ForgotPasswordPage() {
           </div>
         )}
 
-        {step === "request" && (
-          <ForgotPasswordForm onSubmit={handleEmailSubmit} />
-        )}
+        {step === "request" && <ForgotPasswordForm onSubmit={handleEmailSubmit} />}
 
         {step === "verify" && (
           <OTPVerificationForm
@@ -87,17 +86,13 @@ export default function ForgotPasswordPage() {
           />
         )}
 
-        {step === "reset" && (
-          <ResetPasswordForm onSubmit={handlePasswordReset} />
-        )}
+        {step === "reset" && <ResetPasswordForm onSubmit={handlePasswordReset} />}
 
         {step === "success" && (
           <div className="bg-card text-card-foreground rounded-lg border p-6 shadow-sm">
             <div className="text-center">
               <h2 className="text-xl font-semibold mb-2">Пароль успешно изменен!</h2>
-              <p className="text-muted-foreground mb-4">
-                Теперь вы можете войти с новым паролем
-              </p>
+              <p className="text-muted-foreground mb-4">Теперь вы можете войти с новым паролем</p>
               <a
                 href="/login"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center justify-center rounded-md px-8 py-2 font-medium transition-colors"

@@ -1,4 +1,5 @@
 import { ShoppingCart } from "lucide-react"
+
 import { ForgotPasswordForm } from "@/components/forgot-password-form"
 import { OTPVerificationForm } from "@/components/otp-verification-form"
 import { ResetPasswordForm } from "@/components/reset-password-form"
@@ -11,9 +12,7 @@ export default function ForgotPasswordDemo() {
     <div className="bg-muted min-h-screen p-6 md:p-10">
       <div className="mx-auto max-w-6xl space-y-12">
         <div className="text-center">
-          <h1 className="text-3xl font-bold mb-2">
-            Forgot Password Flow - Все шаги
-          </h1>
+          <h1 className="text-3xl font-bold mb-2">Forgot Password Flow - Все шаги</h1>
           <p className="text-muted-foreground">
             Демонстрация всех шагов процесса восстановления пароля
           </p>
@@ -32,9 +31,7 @@ export default function ForgotPasswordDemo() {
               <h2 className="text-lg font-semibold mb-1">Шаг 1</h2>
               <p className="text-sm text-muted-foreground">Запрос кода</p>
             </div>
-            <ForgotPasswordForm
-              onSubmit={(email) => console.log("Email:", email)}
-            />
+            <ForgotPasswordForm onSubmit={(email) => console.log("Email:", email)} />
           </div>
 
           {/* Шаг 2: Подтверждение OTP */}
@@ -47,9 +44,7 @@ export default function ForgotPasswordDemo() {
             </div>
             <div className="text-center">
               <h2 className="text-lg font-semibold mb-1">Шаг 2</h2>
-              <p className="text-sm text-muted-foreground">
-                Проверка кода
-              </p>
+              <p className="text-sm text-muted-foreground">Проверка кода</p>
             </div>
             <OTPVerificationForm
               email="user@example.com"
@@ -70,9 +65,7 @@ export default function ForgotPasswordDemo() {
               <h2 className="text-lg font-semibold mb-1">Шаг 3</h2>
               <p className="text-sm text-muted-foreground">Новый пароль</p>
             </div>
-            <ResetPasswordForm
-              onSubmit={() => console.log("New password set")}
-            />
+            <ResetPasswordForm onSubmit={() => console.log("New password set")} />
           </div>
 
           {/* Шаг 4: Успех */}
@@ -89,12 +82,8 @@ export default function ForgotPasswordDemo() {
             </div>
             <div className="bg-card text-card-foreground rounded-lg border p-6 shadow-sm">
               <div className="text-center">
-                <h2 className="text-xl font-semibold mb-2">
-                  Пароль успешно изменен!
-                </h2>
-                <p className="text-muted-foreground mb-4">
-                  Теперь вы можете войти с новым паролем
-                </p>
+                <h2 className="text-xl font-semibold mb-2">Пароль успешно изменен!</h2>
+                <p className="text-muted-foreground mb-4">Теперь вы можете войти с новым паролем</p>
                 <a
                   href="/login"
                   className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center justify-center rounded-md px-8 py-2 font-medium transition-colors"

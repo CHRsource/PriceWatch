@@ -1,11 +1,5 @@
+import { IconBell, IconEye, IconHelp, IconReceipt, IconShoppingBag } from "@tabler/icons-react"
 import * as React from "react"
-import {
-  IconBell,
-  IconEye,
-  IconHelp,
-  IconReceipt,
-  IconShoppingBag,
-} from "@tabler/icons-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
@@ -58,10 +52,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              className="data-[slot=sidebar-menu-button]:!p-1.5"
-            >
+            <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:!p-1.5">
               <a href="/dashboard">
                 <IconShoppingBag className="!size-5" />
                 <span className="text-base font-semibold">PriceWatch</span>

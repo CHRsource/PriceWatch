@@ -1,5 +1,5 @@
 // In-memory база данных для моков
-import { v4 as uuidv4 } from 'uuid'
+import { v4 as uuidv4 } from "uuid"
 
 export interface User {
   id: string
@@ -10,28 +10,28 @@ export interface User {
 
 export type Threshold =
   | {
-      mode: 'below'
+      mode: "below"
       value: number
       currency: string
     }
   | {
-      mode: 'change_pct'
+      mode: "change_pct"
       percent: number
     }
   | {
-      mode: 'in_stock'
+      mode: "in_stock"
     }
 
 export interface WatchItem {
   id: string
   url: string
   domain: string
-  type: 'price' | 'availability'
+  type: "price" | "availability"
   threshold: Threshold
   check_every_minutes: number
   cooldown_hours: number
   save_snapshots: boolean
-  status: 'active' | 'paused'
+  status: "active" | "paused"
   created_at: string
   updated_at: string
   last_checked_at: string | null
@@ -40,8 +40,8 @@ export interface WatchItem {
 export interface Notification {
   id: string
   watch_item_id: string
-  channel: 'email' | 'telegram'
-  status: 'sent' | 'failed'
+  channel: "email" | "telegram"
+  status: "sent" | "failed"
   subject: string
   created_at: string
 }
@@ -53,7 +53,7 @@ export interface PricePoint {
 
 export interface Snapshot {
   snapshot_id: string
-  type: 'html' | 'png'
+  type: "html" | "png"
   size_bytes: number
   created_at: string
 }
@@ -78,22 +78,22 @@ class MockDatabase {
 
   private seedData(): void {
     // Создаем тестового пользователя с паролем 'password123'
-    this.createUser('user@example.com', 'password123', 'Europe/Moscow')
+    this.createUser("user@example.com", "password123", "Europe/Moscow")
 
     // Создаем несколько watch items
     const item1 = this.createWatchItem({
-      url: 'https://www.ozon.ru/product/xiaomi-13t-256gb-12gb-ram-543210/',
-      type: 'price',
-      threshold: { mode: 'below', value: 27990, currency: 'RUB' },
+      url: "https://www.ozon.ru/product/xiaomi-13t-256gb-12gb-ram-543210/",
+      type: "price",
+      threshold: { mode: "below", value: 27990, currency: "RUB" },
       check_every_minutes: 180,
       cooldown_hours: 6,
       save_snapshots: true,
     })
 
     const item2 = this.createWatchItem({
-      url: 'https://www.wildberries.ru/catalog/123456/detail.aspx',
-      type: 'availability',
-      threshold: { mode: 'in_stock' },
+      url: "https://www.wildberries.ru/catalog/123456/detail.aspx",
+      type: "availability",
+      threshold: { mode: "in_stock" },
       check_every_minutes: 60,
       cooldown_hours: 12,
       save_snapshots: false,
@@ -107,9 +107,9 @@ class MockDatabase {
     this.notifications.push({
       id: uuidv4(),
       watch_item_id: item1.id,
-      channel: 'telegram',
-      status: 'sent',
-      subject: 'Цена ниже 27 990 ₽',
+      channel: "telegram",
+      status: "sent",
+      subject: "Цена ниже 27 990 ₽",
       created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     })
   }
@@ -131,13 +131,13 @@ class MockDatabase {
 
   createWatchItem(data: {
     url: string
-    type: 'price' | 'availability'
+    type: "price" | "availability"
     threshold: Threshold
     check_every_minutes: number
     cooldown_hours: number
     save_snapshots: boolean
   }): WatchItem {
-    const domain = new URL(data.url).hostname.replace('www.', '')
+    const domain = new URL(data.url).hostname.replace("www.", "")
 
     const now = new Date().toISOString()
     const item: WatchItem = {
@@ -149,7 +149,7 @@ class MockDatabase {
       check_every_minutes: data.check_every_minutes,
       cooldown_hours: data.cooldown_hours,
       save_snapshots: data.save_snapshots,
-      status: 'active',
+      status: "active",
       created_at: now,
       updated_at: now,
       last_checked_at: new Date(Date.now() - 3600000).toISOString(),
@@ -180,14 +180,14 @@ class MockDatabase {
     this.priceHistory.set(itemId, points)
   }
 
-  getPriceHistory(itemId: string, agg: 'raw' | 'hour' | 'day' = 'raw'): PricePoint[] {
+  getPriceHistory(itemId: string, agg: "raw" | "hour" | "day" = "raw"): PricePoint[] {
     const history = this.priceHistory.get(itemId) ?? []
 
-    if (agg === 'day') {
+    if (agg === "day") {
       // Агрегируем по дням (берем последнюю точку каждого дня)
       const byDay = new Map<string, PricePoint>()
       history.forEach((point) => {
-        const day = point.ts.split('T')[0]
+        const day = point.ts.split("T")[0]
         byDay.set(day, point)
       })
       return Array.from(byDay.values())
@@ -202,13 +202,13 @@ class MockDatabase {
       this.snapshots.set(itemId, [
         {
           snapshot_id: uuidv4(),
-          type: 'html',
+          type: "html",
           size_bytes: 421337,
           created_at: new Date(Date.now() - 86400000).toISOString(),
         },
         {
           snapshot_id: uuidv4(),
-          type: 'png',
+          type: "png",
           size_bytes: 128456,
           created_at: new Date(Date.now() - 86400000).toISOString(),
         },

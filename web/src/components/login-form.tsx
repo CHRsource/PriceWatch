@@ -1,15 +1,9 @@
-import { Link, useNavigate } from "react-router-dom"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
-import { cn } from "@/lib/utils"
+import { Link, useNavigate } from "react-router-dom"
+
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Field,
   FieldDescription,
@@ -18,43 +12,47 @@ import {
   FieldSeparator,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { authAPI } from "@/lib/api"
 import { useAuth } from "@/contexts/AuthContext"
+import { authAPI } from "@/lib/api"
+import { cn } from "@/lib/utils"
 
 interface LoginFormData {
   email: string
   password: string
 }
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
   const { login } = useAuth()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormData>({
     defaultValues: {
-      email: 'user@example.com',
-      password: 'password123'
-    }
+      email: "user@example.com",
+      password: "password123",
+    },
   })
 
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true)
     setError(null)
-    
+
     try {
       const response = await authAPI.login(data.email, data.password)
       login(response.access_token, response.refresh_token)
-      navigate('/dashboard')
+      navigate("/dashboard")
     } catch (err: unknown) {
-      const errorMessage = err && typeof err === 'object' && 'response' in err 
-        ? (err as { response?: { data?: { error?: { message?: string } } } }).response?.data?.error?.message 
-        : undefined
-      setError(errorMessage || 'Ошибка входа. Проверьте данные.')
+      const errorMessage =
+        err && typeof err === "object" && "response" in err
+          ? (err as { response?: { data?: { error?: { message?: string } } } }).response?.data
+              ?.error?.message
+          : undefined
+      setError(errorMessage || "Ошибка входа. Проверьте данные.")
     } finally {
       setIsLoading(false)
     }
@@ -65,9 +63,7 @@ export function LoginForm({
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Добро пожаловать</CardTitle>
-          <CardDescription>
-            Войдите через Apple или Google
-          </CardDescription>
+          <CardDescription>Войдите через Apple или Google</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)}>
@@ -108,9 +104,7 @@ export function LoginForm({
                   placeholder="user@example.com"
                   {...register("email", { required: true })}
                 />
-                {errors.email && (
-                  <span className="text-sm text-destructive">Email обязателен</span>
-                )}
+                {errors.email && <span className="text-sm text-destructive">Email обязателен</span>}
               </Field>
               <Field>
                 <div className="flex items-center">
@@ -122,9 +116,9 @@ export function LoginForm({
                     Забыли пароль?
                   </Link>
                 </div>
-                <Input 
-                  id="password" 
-                  type="password" 
+                <Input
+                  id="password"
+                  type="password"
                   {...register("password", { required: true })}
                 />
                 {errors.password && (
@@ -133,7 +127,7 @@ export function LoginForm({
               </Field>
               <Field>
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Вход...' : 'Войти'}
+                  {isLoading ? "Вход..." : "Войти"}
                 </Button>
                 <FieldDescription className="text-center">
                   Нет аккаунта?{" "}
@@ -150,8 +144,8 @@ export function LoginForm({
         </CardContent>
       </Card>
       <FieldDescription className="px-6 text-center">
-        Продолжая, вы соглашаетесь с <a href="#">Условиями использования</a>{" "}
-        и <a href="#">Политикой конфиденциальности</a>.
+        Продолжая, вы соглашаетесь с <a href="#">Условиями использования</a> и{" "}
+        <a href="#">Политикой конфиденциальности</a>.
       </FieldDescription>
     </div>
   )

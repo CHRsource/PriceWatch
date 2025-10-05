@@ -1,23 +1,12 @@
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
 export function ForgotPasswordForm({
   onSubmit,
   ...props
-}: Omit<React.ComponentProps<typeof Card>, 'onSubmit'> & {
+}: Omit<React.ComponentProps<typeof Card>, "onSubmit"> & {
   onSubmit?: (email: string) => void | Promise<void>
 }) {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -40,16 +29,8 @@ export function ForgotPasswordForm({
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="example@mail.com"
-                required
-              />
-              <FieldDescription>
-                Мы отправим код подтверждения на эту почту
-              </FieldDescription>
+              <Input id="email" name="email" type="email" placeholder="example@mail.com" required />
+              <FieldDescription>Мы отправим код подтверждения на эту почту</FieldDescription>
             </Field>
             <Button type="submit" className="w-full">
               Отправить код

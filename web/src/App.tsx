@@ -1,12 +1,19 @@
-import type { ReactNode } from "react"
+import { lazy, type ReactNode, Suspense } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+
+import { ROUTES } from "@/app/routes"
+import { AuthListener } from "@/components/auth-listener"
 import { LoginForm } from "@/components/login-form"
-import { SignupForm } from "@/components/signup-form"
 import { ProtectedRoute } from "@/components/ProtectedRoute"
-import { AuthProvider } from "@/contexts/AuthContext"
+import { SignupForm } from "@/components/signup-form"
 import { ThemeProvider } from "@/components/theme-provider"
-import Dashboard from "@/app/dashboard/Dashboard"
-import ForgotPasswordPage from "@/app/forgot-password"
+import { PageLoader } from "@/components/ui/loading-spinner"
+import { AuthProvider } from "@/contexts/AuthContext"
+import { QueryProvider } from "@/lib/query/query-provider"
+
+// Lazy-loaded pages
+const Dashboard = lazy(() => import("@/app/dashboard/Dashboard"))
+const ForgotPasswordPage = lazy(() => import("@/app/forgot-password"))
 
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -35,26 +42,30 @@ function SignupPage() {
 function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
+      <QueryProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <AuthListener />
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path={ROUTES.ROOT} element={<Navigate to={ROUTES.LOGIN} replace />} />
+                <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+                <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
+                <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+                <Route
+                  path={ROUTES.DASHBOARD}
+                  element={
+                    <ProtectedRoute>
+                      <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </Suspense>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryProvider>
     </ThemeProvider>
   )
 }
-
 export default App

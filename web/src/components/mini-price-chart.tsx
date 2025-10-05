@@ -23,34 +23,23 @@ const chartConfig = {
 
 export function MiniPriceChart({ data, itemId, priceChange }: MiniPriceChartProps) {
   const strokeColor = priceChange >= 0 ? "#22c55e" : "#ef4444"
-  
+
   // Вычисляем min и max для нормализации оси Y
-  const prices = data.map(d => d.price)
+  const prices = data.map((d) => d.price)
   const minPrice = Math.min(...prices)
   const maxPrice = Math.max(...prices)
   const padding = (maxPrice - minPrice) * 0.1 // 10% отступ сверху и снизу
-  
+
   return (
     <ChartContainer config={chartConfig} className="h-[100px] w-full">
       <AreaChart data={data}>
         <defs>
           <linearGradient id={`gradient-${itemId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop 
-              offset="5%" 
-              stopColor={strokeColor} 
-              stopOpacity={0.3} 
-            />
-            <stop 
-              offset="95%" 
-              stopColor={strokeColor} 
-              stopOpacity={0} 
-            />
+            <stop offset="5%" stopColor={strokeColor} stopOpacity={0.3} />
+            <stop offset="95%" stopColor={strokeColor} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <YAxis 
-          domain={[minPrice - padding, maxPrice + padding]} 
-          hide 
-        />
+        <YAxis domain={[minPrice - padding, maxPrice + padding]} hide />
         <ChartTooltip
           content={
             <ChartTooltipContent
@@ -66,7 +55,7 @@ export function MiniPriceChart({ data, itemId, priceChange }: MiniPriceChartProp
                   minute: "2-digit",
                 })
               }}
-              formatter={(value) => `${Number(value).toLocaleString('ru-RU')} ₽`}
+              formatter={(value) => `${Number(value).toLocaleString("ru-RU")} ₽`}
             />
           }
         />

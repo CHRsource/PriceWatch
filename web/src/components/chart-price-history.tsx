@@ -3,7 +3,6 @@
 import * as React from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
-import { useIsMobile } from "@/hooks/use-mobile"
 import {
   Card,
   CardAction,
@@ -25,10 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui/toggle-group"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 const chartData = [
   { date: "2024-09-15", price: 199990 },
@@ -84,12 +81,12 @@ export function ChartPriceHistory() {
     return date >= startDate
   })
 
-  const minPrice = Math.min(...filteredData.map(d => d.price))
-  const maxPrice = Math.max(...filteredData.map(d => d.price))
+  const minPrice = Math.min(...filteredData.map((d) => d.price))
+  const maxPrice = Math.max(...filteredData.map((d) => d.price))
   const currentPrice = filteredData[filteredData.length - 1]?.price || 0
   const firstPrice = filteredData[0]?.price || 0
   const priceChange = firstPrice - currentPrice
-  const priceChangePercent = firstPrice > 0 ? ((priceChange / firstPrice) * 100).toFixed(1) : '0'
+  const priceChangePercent = firstPrice > 0 ? ((priceChange / firstPrice) * 100).toFixed(1) : "0"
 
   return (
     <Card className="@container/card">
@@ -97,7 +94,8 @@ export function ChartPriceHistory() {
         <CardTitle>История цен</CardTitle>
         <CardDescription>
           <span className="hidden @[540px]/card:block">
-            Динамика изменения цены за последние {timeRange === "7d" ? "7 дней" : timeRange === "30d" ? "30 дней" : "90 дней"}
+            Динамика изменения цены за последние{" "}
+            {timeRange === "7d" ? "7 дней" : timeRange === "30d" ? "30 дней" : "90 дней"}
           </span>
           <span className="@[540px]/card:hidden">
             {timeRange === "7d" ? "7 дней" : timeRange === "30d" ? "30 дней" : "90 дней"}
@@ -142,33 +140,25 @@ export function ChartPriceHistory() {
           <div>
             <div className="text-muted-foreground">Текущая цена</div>
             <div className="text-2xl font-semibold tabular-nums">
-              {currentPrice.toLocaleString('ru-RU')} ₽
+              {currentPrice.toLocaleString("ru-RU")} ₽
             </div>
           </div>
           <div className="text-right">
             <div className="text-muted-foreground">Изменение</div>
-            <div className={`text-lg font-semibold tabular-nums ${priceChange > 0 ? 'text-green-500' : priceChange < 0 ? 'text-red-500' : ''}`}>
-              {priceChange > 0 ? '−' : priceChange < 0 ? '+' : ''}{Math.abs(priceChange).toLocaleString('ru-RU')} ₽ ({priceChangePercent}%)
+            <div
+              className={`text-lg font-semibold tabular-nums ${priceChange > 0 ? "text-green-500" : priceChange < 0 ? "text-red-500" : ""}`}
+            >
+              {priceChange > 0 ? "−" : priceChange < 0 ? "+" : ""}
+              {Math.abs(priceChange).toLocaleString("ru-RU")} ₽ ({priceChangePercent}%)
             </div>
           </div>
         </div>
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-[250px] w-full"
-        >
+        <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
           <AreaChart data={filteredData}>
             <defs>
               <linearGradient id="fillPrice" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-price)"
-                  stopOpacity={0.8}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-price)"
-                  stopOpacity={0.1}
-                />
+                <stop offset="5%" stopColor="var(--color-price)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--color-price)" stopOpacity={0.1} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} />
@@ -204,7 +194,7 @@ export function ChartPriceHistory() {
                       year: "numeric",
                     })
                   }}
-                  formatter={(value) => `${Number(value).toLocaleString('ru-RU')} ₽`}
+                  formatter={(value) => `${Number(value).toLocaleString("ru-RU")} ₽`}
                   indicator="dot"
                 />
               }

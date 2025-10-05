@@ -1,23 +1,9 @@
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
+
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 
 const RESEND_TIMEOUT = 60 // секунды
 
@@ -27,7 +13,7 @@ export function OTPVerificationForm({
   onResend,
   resendTimeout = RESEND_TIMEOUT,
   ...props
-}: Omit<React.ComponentProps<typeof Card>, 'onSubmit'> & {
+}: Omit<React.ComponentProps<typeof Card>, "onSubmit"> & {
   email?: string
   onSubmit?: (code: string) => void | Promise<void>
   onResend?: () => void | Promise<void>
@@ -74,16 +60,14 @@ export function OTPVerificationForm({
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, '0')}`
+    return `${mins}:${secs.toString().padStart(2, "0")}`
   }
 
   return (
     <Card {...props}>
       <CardHeader className="text-center">
         <CardTitle className="text-xl">Введите код подтверждения</CardTitle>
-        <CardDescription>
-          Мы отправили 6-значный код на {email || "вашу почту"}
-        </CardDescription>
+        <CardDescription>Мы отправили 6-значный код на {email || "вашу почту"}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit}>

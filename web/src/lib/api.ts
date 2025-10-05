@@ -1,23 +1,32 @@
-import axios, { type InternalAxiosRequestConfig } from 'axios'
+import axios, { type InternalAxiosRequestConfig } from "axios"
 
-const API_URL = import.meta.env.VITE_API_URL || '/api/v1'
+import { config } from "@/lib/config"
+
+const API_URL = config.VITE_API_URL
+
+// Custom event for auth failures
+export const AUTH_FAILURE_EVENT = "auth:failure"
+
+export function emitAuthFailure() {
+  window.dispatchEvent(new Event(AUTH_FAILURE_EVENT))
+}
 
 export const apiClient = axios.create({
   baseURL: API_URL,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 })
 
 // Перехватчик запросов для добавления JWT токена
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = sessionStorage.getItem('access_token')
-    
+    const token = sessionStorage.getItem("access_token")
+
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    
+
     return config
   },
   (error) => {
@@ -35,8 +44,8 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true
 
-      const refreshToken = sessionStorage.getItem('refresh_token')
-      
+      const refreshToken = sessionStorage.getItem("refresh_token")
+
       if (refreshToken) {
         try {
           const response = await axios.post(`${API_URL}/auth/refresh`, {
@@ -45,18 +54,21 @@ apiClient.interceptors.response.use(
 
           const { access_token, refresh_token: newRefreshToken } = response.data
 
-          sessionStorage.setItem('access_token', access_token)
-          sessionStorage.setItem('refresh_token', newRefreshToken)
+          sessionStorage.setItem("access_token", access_token)
+          sessionStorage.setItem("refresh_token", newRefreshToken)
 
           originalRequest.headers.Authorization = `Bearer ${access_token}`
           return apiClient(originalRequest)
         } catch (refreshError) {
-          // Если refresh не удался, очищаем токены и редиректим на логин
-          sessionStorage.removeItem('access_token')
-          sessionStorage.removeItem('refresh_token')
-          window.location.href = '/login'
+          // Если refresh не удался, очищаем токены и вызываем событие
+          sessionStorage.removeItem("access_token")
+          sessionStorage.removeItem("refresh_token")
+          emitAuthFailure()
           return Promise.reject(refreshError)
         }
+      } else {
+        // Нет refresh токена - вызываем событие
+        emitAuthFailure()
       }
     }
 
@@ -67,33 +79,33 @@ apiClient.interceptors.response.use(
 // API методы для аутентификации
 export const authAPI = {
   login: async (email: string, password: string) => {
-    const response = await apiClient.post('/auth/login', { email, password })
+    const response = await apiClient.post("/auth/login", { email, password })
     return response.data
   },
-  
+
   register: async (email: string, password: string, timezone: string) => {
-    const response = await apiClient.post('/auth/register', { email, password, timezone })
+    const response = await apiClient.post("/auth/register", { email, password, timezone })
     return response.data
   },
-  
+
   logout: async () => {
-    await apiClient.post('/auth/logout')
+    await apiClient.post("/auth/logout")
   },
 
   requestPasswordReset: async (email: string) => {
-    await apiClient.post('/auth/password/reset-request', { email })
+    await apiClient.post("/auth/password/reset-request", { email })
   },
 
   verifyResetCode: async (email: string, code: string) => {
-    const response = await apiClient.post('/auth/password/verify-code', { email, code })
+    const response = await apiClient.post("/auth/password/verify-code", { email, code })
     return response.data
   },
 
   resetPassword: async (email: string, code: string, newPassword: string) => {
-    await apiClient.post('/auth/password/reset', { 
-      email, 
-      code, 
-      new_password: newPassword 
+    await apiClient.post("/auth/password/reset", {
+      email,
+      code,
+      new_password: newPassword,
     })
   },
 }
