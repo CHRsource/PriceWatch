@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
 
+import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -59,7 +60,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   }
 
   return (
-    <div className={cn("flex flex-col gap-5", className)} {...props}>
+    <div className={cn("flex flex-col gap-5 relative", className)} {...props}>
+      <div className="fixed bottom-6 right-6 z-50">
+        <ModeToggle />
+      </div>
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Добро пожаловать</CardTitle>

@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
+import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -79,7 +80,10 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
   // Если регистрация успешна, показываем экран подтверждения
   if (showConfirmation) {
     return (
-      <div className={cn("flex flex-col gap-6", className)} {...props}>
+      <div className={cn("flex flex-col gap-6 relative", className)} {...props}>
+        <div className="fixed bottom-6 right-6 z-50">
+          <ModeToggle />
+        </div>
         <Card>
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Проверьте email</CardTitle>
@@ -99,7 +103,10 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
   }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
+    <div className={cn("flex flex-col gap-6 relative", className)} {...props}>
+      <div className="fixed bottom-6 right-6 z-50">
+        <ModeToggle />
+      </div>
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Создайте аккаунт</CardTitle>
