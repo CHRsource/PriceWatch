@@ -4,9 +4,9 @@ import { flexRender, type Row } from "@tanstack/react-table"
 
 import { TableCell, TableRow } from "@/components/ui/table"
 
-import { type WatchItem } from "./types"
+import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
 
-export function DraggableRow({ row }: { row: Row<WatchItem> }) {
+export function DraggableRow({ row }: { row: Row<WatchItemDisplay> }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id,
   })

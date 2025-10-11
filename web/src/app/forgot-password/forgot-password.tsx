@@ -1,11 +1,12 @@
 import { ShoppingCart } from "lucide-react"
 import { useState } from "react"
 
-import { ForgotPasswordForm } from "@/components/forgot-password-form"
 import { ModeToggle } from "@/components/mode-toggle"
-import { OTPVerificationForm } from "@/components/otp-verification-form"
-import { ResetPasswordForm } from "@/components/reset-password-form"
+import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form"
+import { OTPVerificationForm } from "@/features/auth/components/otp-verification-form"
+import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
 import { authAPI } from "@/lib/api"
+import { handleApiError, toastHelpers } from "@/lib/error-handler"
 
 type Step = "request" | "verify" | "reset" | "success"
 
@@ -13,51 +14,45 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<Step>("request")
   const [email, setEmail] = useState("")
   const [code, setCode] = useState("")
-  const [error, setError] = useState("")
 
   const handleEmailSubmit = async (submittedEmail: string) => {
-    setError("")
     try {
       await authAPI.requestPasswordReset(submittedEmail)
       setEmail(submittedEmail)
       setStep("verify")
+      toastHelpers.success("Код отправлен", `Проверьте email: ${submittedEmail}`)
     } catch (err) {
-      setError("Ошибка отправки кода. Попробуйте снова.")
-      console.error("Reset request error:", err)
+      handleApiError(err, "Ошибка отправки кода. Попробуйте снова.")
     }
   }
 
   const handleOTPSubmit = async (submittedCode: string) => {
-    setError("")
     try {
       await authAPI.verifyResetCode(email, submittedCode)
       setCode(submittedCode)
       setStep("reset")
+      toastHelpers.success("Код подтверждён", "Теперь введите новый пароль")
     } catch (err) {
-      setError("Неверный или истекший код")
-      console.error("Code verification error:", err)
+      handleApiError(err, "Неверный или истекший код")
     }
   }
 
   const handleOTPResend = async () => {
-    setError("")
     try {
       await authAPI.requestPasswordReset(email)
-      console.log("Code resent to:", email)
+      toastHelpers.info("Код отправлен повторно", `Проверьте email: ${email}`)
     } catch (err) {
-      setError("Ошибка повторной отправки кода")
-      console.error("Resend error:", err)
+      handleApiError(err, "Ошибка повторной отправки кода")
     }
   }
 
   const handlePasswordReset = async (newPassword: string) => {
-    setError("")
     try {
       await authAPI.resetPassword(email, code, newPassword)
       setStep("success")
+      toastHelpers.success("Пароль изменён!", "Теперь вы можете войти с новым паролем")
     } catch (err) {
-      setError("Ошибка сброса пароля")
-      console.error("Password reset error:", err)
+      handleApiError(err, "Ошибка сброса пароля")
     }
   }
 
@@ -73,12 +68,6 @@ export default function ForgotPasswordPage() {
           </div>
           PriceWatch
         </a>
-
-        {error && (
-          <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive text-center">
-            {error}
-          </div>
-        )}
 
         {step === "request" && <ForgotPasswordForm onSubmit={handleEmailSubmit} />}
 

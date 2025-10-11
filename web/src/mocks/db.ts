@@ -29,7 +29,6 @@ export interface WatchItem {
   type: "price" | "availability"
   threshold: Threshold
   check_every_minutes: number
-  cooldown_hours: number
   save_snapshots: boolean
   status: "active" | "paused"
   created_at: string
@@ -86,7 +85,6 @@ class MockDatabase {
       type: "price",
       threshold: { mode: "below", value: 27990, currency: "RUB" },
       check_every_minutes: 180,
-      cooldown_hours: 6,
       save_snapshots: true,
     })
 
@@ -95,7 +93,6 @@ class MockDatabase {
       type: "availability",
       threshold: { mode: "in_stock" },
       check_every_minutes: 60,
-      cooldown_hours: 12,
       save_snapshots: false,
     })
 
@@ -134,7 +131,6 @@ class MockDatabase {
     type: "price" | "availability"
     threshold: Threshold
     check_every_minutes: number
-    cooldown_hours: number
     save_snapshots: boolean
   }): WatchItem {
     const domain = new URL(data.url).hostname.replace("www.", "")
@@ -147,7 +143,6 @@ class MockDatabase {
       type: data.type,
       threshold: data.threshold,
       check_every_minutes: data.check_every_minutes,
-      cooldown_hours: data.cooldown_hours,
       save_snapshots: data.save_snapshots,
       status: "active",
       created_at: now,

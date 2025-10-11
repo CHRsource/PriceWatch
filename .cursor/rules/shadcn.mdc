@@ -1,0 +1,8 @@
+---
+description: Shadcn UI components
+alwaysApply: false
+---
+When you want to use a Shadcn UI component, use the following rules:
+
+- Install the component with `npx shadcn@latest add <component>`
+- Use the component with `import { <Component> } from "@/components/ui/<component>"`

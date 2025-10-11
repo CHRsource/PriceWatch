@@ -1,8 +1,8 @@
 import { ShoppingCart } from "lucide-react"
 
-import { ForgotPasswordForm } from "@/components/forgot-password-form"
-import { OTPVerificationForm } from "@/components/otp-verification-form"
-import { ResetPasswordForm } from "@/components/reset-password-form"
+import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form"
+import { OTPVerificationForm } from "@/features/auth/components/otp-verification-form"
+import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
 
 /**
  * Демо-страница для просмотра всех шагов восстановления пароля

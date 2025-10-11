@@ -2,6 +2,7 @@ import {
   IconCircleCheckFilled,
   IconDotsVertical,
   IconExternalLink,
+  IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
   IconTrash,
@@ -19,7 +20,6 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -38,19 +38,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { type WatchItem } from "@/lib/schemas/watch-item"
+import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
 
-const columns: ColumnDef<WatchItem>[] = [
+import { useRunCheck, useUpdateWatchItem } from "../hooks/use-watch-items"
+import { DeleteItemDialog } from "./delete-item-dialog"
+import { EditItemDialog } from "./edit-item-dialog"
+
+const columns: ColumnDef<WatchItemDisplay>[] = [
   {
     accessorKey: "productName",
-    header: "Товар",
+    header: ({ column }) => <div className="pl-2">Товар</div>,
     cell: ({ row }) => {
       const domain = row.original.domain
       const domainBadgeColor =
         domain === "ozon.ru" ? "bg-blue-500/10 text-blue-500" : "bg-purple-500/10 text-purple-500"
 
       return (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 pl-2">
           <div className="font-medium">{row.original.productName}</div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className={`px-1.5 ${domainBadgeColor}`}>
@@ -74,15 +78,15 @@ const columns: ColumnDef<WatchItem>[] = [
     accessorKey: "currentPrice",
     header: "Цена",
     cell: ({ row }) => {
-      const current = row.original.currentPrice
-      const previous = row.original.previousPrice
+      const current = row.original.currentPrice ?? 0
+      const previous = row.original.previousPrice ?? current
       const priceChange = previous - current
       const priceChangePercent = previous > 0 ? ((priceChange / previous) * 100).toFixed(1) : "0"
 
       return (
         <div className="flex flex-col gap-1">
           <div className="font-semibold tabular-nums">
-            {current.toLocaleString("ru-RU")} {row.original.currency}
+            {current.toLocaleString("ru-RU")} {row.original.currency ?? "₽"}
           </div>
           {priceChange !== 0 && (
             <div className={`text-xs ${priceChange > 0 ? "text-green-500" : "text-red-500"}`}>
@@ -110,17 +114,17 @@ const columns: ColumnDef<WatchItem>[] = [
     ),
   },
   {
-    accessorKey: "thresholdMode",
+    id: "threshold",
     header: "Условие",
     cell: ({ row }) => {
-      const mode = row.original.thresholdMode
+      const threshold = row.original.threshold
       let label = ""
 
-      if (mode === "below" && row.original.thresholdValue) {
-        label = `< ${row.original.thresholdValue.toLocaleString("ru-RU")} ₽`
-      } else if (mode === "change_pct" && row.original.thresholdPercent) {
-        label = `Изменение ≥ ${row.original.thresholdPercent}%`
-      } else if (mode === "in_stock") {
+      if (threshold.mode === "below" && "value" in threshold) {
+        label = `< ${threshold.value.toLocaleString("ru-RU")} ₽`
+      } else if (threshold.mode === "change_pct" && "percent" in threshold) {
+        label = `Изменение ≥ ${threshold.percent}%`
+      } else if (threshold.mode === "in_stock") {
         label = "Появление в наличии"
       }
 
@@ -157,10 +161,14 @@ const columns: ColumnDef<WatchItem>[] = [
     },
   },
   {
-    accessorKey: "lastCheckedAt",
+    accessorKey: "last_checked_at",
     header: "Последняя проверка",
     cell: ({ row }) => {
-      const date = new Date(row.original.lastCheckedAt)
+      if (!row.original.last_checked_at) {
+        return <div className="text-sm text-muted-foreground">Никогда</div>
+      }
+
+      const date = new Date(row.original.last_checked_at)
       const now = new Date()
       const diffMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60))
 
@@ -185,59 +193,108 @@ const columns: ColumnDef<WatchItem>[] = [
   },
   {
     id: "actions",
-    cell: ({ row }) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <IconDotsVertical />
-            <span className="sr-only">Открыть меню</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem
-            onClick={() => {
-              toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                loading: "Запуск проверки...",
-                success: "Проверка запущена",
-                error: "Ошибка",
-              })
-            }}
-          >
-            <IconPlayerPlay className="size-4" />
-            Проверить сейчас
-          </DropdownMenuItem>
-          <DropdownMenuItem>
-            {row.original.status === "active" ? (
-              <>
-                <IconPlayerPause className="size-4" />
-                Приостановить
-              </>
-            ) : (
-              <>
-                <IconPlayerPlay className="size-4" />
-                Возобновить
-              </>
-            )}
-          </DropdownMenuItem>
-          <DropdownMenuItem>Редактировать</DropdownMenuItem>
-          <DropdownMenuItem>Открыть детали</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">
-            <IconTrash className="size-4" />
-            Удалить
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    cell: ({ row, table }) => {
+      // Получаем хуки из мета данных таблицы
+      const meta = table.options.meta as
+        | {
+            runCheck?: (id: string) => void
+            updateItem?: (params: { id: string; payload: { status: string } }) => void
+          }
+        | undefined
+      const runCheck = meta?.runCheck
+      const updateItem = meta?.updateItem
+
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+              size="icon"
+            >
+              <IconDotsVertical />
+              <span className="sr-only">Открыть меню</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem
+              onClick={() => {
+                if (runCheck) {
+                  runCheck(row.original.id)
+                }
+              }}
+            >
+              <IconPlayerPlay className="size-4" />
+              Проверить сейчас
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => {
+                if (updateItem) {
+                  const newStatus = row.original.status === "active" ? "paused" : "active"
+                  updateItem({ id: row.original.id, payload: { status: newStatus } })
+                }
+              }}
+            >
+              {row.original.status === "active" ? (
+                <>
+                  <IconPlayerPause className="size-4" />
+                  Приостановить
+                </>
+              ) : (
+                <>
+                  <IconPlayerPlay className="size-4" />
+                  Возобновить
+                </>
+              )}
+            </DropdownMenuItem>
+            <EditItemDialog
+              itemId={row.original.id}
+              defaultValues={{
+                url: row.original.url,
+                type: row.original.type,
+                thresholdMode: row.original.threshold.mode,
+                thresholdValue:
+                  row.original.threshold.mode === "below" && "value" in row.original.threshold
+                    ? row.original.threshold.value
+                    : undefined,
+                thresholdPercent:
+                  row.original.threshold.mode === "change_pct" &&
+                  "percent" in row.original.threshold
+                    ? row.original.threshold.percent
+                    : undefined,
+                checkIntervalMin: row.original.check_every_minutes,
+                saveSnapshots: row.original.save_snapshots,
+              }}
+              trigger={
+                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                  <IconPencil className="size-4" />
+                  Редактировать
+                </DropdownMenuItem>
+              }
+            />
+            <DropdownMenuSeparator />
+            <DeleteItemDialog
+              itemId={row.original.id}
+              itemName={row.original.productName}
+              trigger={
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={(e) => e.preventDefault()}
+                  className="text-destructive"
+                >
+                  <IconTrash className="size-4" />
+                  Удалить
+                </DropdownMenuItem>
+              }
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )
+    },
   },
 ]
 
-export function WatchItemsTable({ data: initialData }: { data: WatchItem[] }) {
-  const [data] = React.useState(() => initialData)
+export function WatchItemsTable({ data }: { data: WatchItemDisplay[] }) {
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [sorting, setSorting] = React.useState<SortingState>([])
@@ -245,6 +302,10 @@ export function WatchItemsTable({ data: initialData }: { data: WatchItem[] }) {
     pageIndex: 0,
     pageSize: 10,
   })
+
+  // Хуки для операций
+  const runCheckMutation = useRunCheck()
+  const updateMutation = useUpdateWatchItem()
 
   const table = useReactTable({
     data,
@@ -263,6 +324,11 @@ export function WatchItemsTable({ data: initialData }: { data: WatchItem[] }) {
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    // Передаем мутации в meta для использования в колонках
+    meta: {
+      runCheck: (id: string) => runCheckMutation.mutate(id),
+      updateItem: updateMutation.mutate,
+    },
   })
 
   return (

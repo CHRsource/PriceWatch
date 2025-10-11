@@ -109,3 +109,63 @@ export const authAPI = {
     })
   },
 }
+
+// API методы для watch items
+export interface CreateWatchItemPayload {
+  url: string
+  type: "price" | "availability"
+  threshold:
+    | { mode: "below"; value: number; currency: string }
+    | { mode: "change_pct"; percent: number }
+    | { mode: "in_stock" }
+  check_every_minutes: number
+  save_snapshots: boolean
+}
+
+export interface UpdateWatchItemPayload {
+  url?: string
+  type?: "price" | "availability"
+  threshold?:
+    | { mode: "below"; value: number; currency: string }
+    | { mode: "change_pct"; percent: number }
+    | { mode: "in_stock" }
+  check_every_minutes?: number
+  save_snapshots?: boolean
+  status?: "active" | "paused"
+}
+
+export const watchItemsAPI = {
+  getAll: async (params?: {
+    limit?: number
+    offset?: number
+    domain?: string
+    status?: string
+  }) => {
+    const response = await apiClient.get("/watch-items", { params })
+    return response.data
+  },
+
+  getById: async (id: string) => {
+    const response = await apiClient.get(`/watch-items/${id}`)
+    return response.data
+  },
+
+  create: async (payload: CreateWatchItemPayload) => {
+    const response = await apiClient.post("/watch-items", payload)
+    return response.data
+  },
+
+  update: async (id: string, payload: UpdateWatchItemPayload) => {
+    const response = await apiClient.patch(`/watch-items/${id}`, payload)
+    return response.data
+  },
+
+  delete: async (id: string) => {
+    await apiClient.delete(`/watch-items/${id}`)
+  },
+
+  runCheck: async (id: string) => {
+    const response = await apiClient.post(`/watch-items/${id}/check`)
+    return response.data
+  },
+}

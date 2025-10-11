@@ -36,15 +36,15 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 
+import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
 import { columns } from "./columns"
 import { DraggableRow } from "./draggable-row"
 import { TablePagination } from "./table-pagination"
 import { TableToolbar } from "./table-toolbar"
-import { type WatchItem } from "./types"
 
-export { watchItemSchema as schema } from "./types"
+export { watchItemSchema as schema } from "@/lib/schemas/watch-item"
 
-export function DataTable({ data: initialData }: { data: WatchItem[] }) {
+export function DataTable({ data: initialData }: { data: WatchItemDisplay[] }) {
   const [data, setData] = React.useState(() => initialData)
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})

@@ -1,0 +1,113 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
+
+import type { CreateWatchItemPayload, UpdateWatchItemPayload } from "@/lib/api"
+import { watchItemsAPI } from "@/lib/api"
+import { handleApiError } from "@/lib/error-handler"
+
+// Query keys
+export const watchItemsKeys = {
+  all: ["watch-items"] as const,
+  lists: () => [...watchItemsKeys.all, "list"] as const,
+  list: (params?: Record<string, unknown>) => [...watchItemsKeys.lists(), params] as const,
+  details: () => [...watchItemsKeys.all, "detail"] as const,
+  detail: (id: string) => [...watchItemsKeys.details(), id] as const,
+}
+
+// Хук для получения списка watch items
+export function useWatchItems(params?: {
+  limit?: number
+  offset?: number
+  domain?: string
+  status?: string
+}) {
+  return useQuery({
+    queryKey: watchItemsKeys.list(params),
+    queryFn: () => watchItemsAPI.getAll(params),
+    staleTime: 30000, // 30 секунд
+  })
+}
+
+// Хук для получения одного watch item
+export function useWatchItem(id: string) {
+  return useQuery({
+    queryKey: watchItemsKeys.detail(id),
+    queryFn: () => watchItemsAPI.getById(id),
+    enabled: !!id,
+  })
+}
+
+// Хук для создания watch item
+export function useCreateWatchItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: CreateWatchItemPayload) => watchItemsAPI.create(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+      toast.success("Наблюдение создано", {
+        description: "Новое наблюдение успешно добавлено",
+      })
+    },
+    onError: (error: unknown) => {
+      handleApiError(error, "Не удалось создать наблюдение")
+    },
+  })
+}
+
+// Хук для обновления watch item
+export function useUpdateWatchItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateWatchItemPayload }) =>
+      watchItemsAPI.update(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.detail(variables.id) })
+      toast.success("Наблюдение обновлено", {
+        description: "Изменения успешно сохранены",
+      })
+    },
+    onError: (error: unknown) => {
+      handleApiError(error, "Не удалось обновить наблюдение")
+    },
+  })
+}
+
+// Хук для удаления watch item
+export function useDeleteWatchItem() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => watchItemsAPI.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+      toast.success("Наблюдение удалено", {
+        description: "Наблюдение успешно удалено",
+      })
+    },
+    onError: (error: unknown) => {
+      handleApiError(error, "Не удалось удалить наблюдение")
+    },
+  })
+}
+
+// Хук для запуска проверки
+export function useRunCheck() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => watchItemsAPI.runCheck(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.detail(id) })
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+      toast.success("Проверка запущена", {
+        description: "Результаты будут доступны через несколько секунд",
+      })
+    },
+    onError: (error: unknown) => {
+      handleApiError(error, "Не удалось запустить проверку")
+    },
+  })
+}

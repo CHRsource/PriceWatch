@@ -1,8 +1,8 @@
 import { AxiosError } from "axios"
-import { toast } from "sonner"
+import { type ExternalToast,toast } from "sonner"
 
 /**
- * Centralized error handling
+ * Centralized error handling and toast notifications
  */
 
 export interface ApiError {
@@ -10,6 +10,57 @@ export interface ApiError {
   status?: number
   code?: string
   details?: Record<string, unknown>
+}
+
+/**
+ * Toast notification helpers
+ */
+export const toastHelpers = {
+  success: (message: string, description?: string) => {
+    toast.success(message, {
+      description,
+      duration: 4000,
+    })
+  },
+
+  error: (message: string, description?: string) => {
+    toast.error(message, {
+      description,
+      duration: 5000,
+    })
+  },
+
+  info: (message: string, description?: string) => {
+    toast.info(message, {
+      description,
+      duration: 4000,
+    })
+  },
+
+  warning: (message: string, description?: string) => {
+    toast.warning(message, {
+      description,
+      duration: 4000,
+    })
+  },
+
+  loading: (message: string, description?: string) => {
+    return toast.loading(message, {
+      description,
+    })
+  },
+
+  promise: <T>(
+    promise: Promise<T>,
+    options: {
+      loading: string
+      success: string | ((data: T) => string)
+      error: string | ((error: unknown) => string)
+      description?: ExternalToast["description"]
+    }
+  ) => {
+    return toast.promise(promise, options)
+  },
 }
 
 export function normalizeError(error: unknown): ApiError {

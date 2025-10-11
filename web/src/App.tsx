@@ -2,13 +2,14 @@ import { lazy, type ReactNode, Suspense } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 
 import { ROUTES } from "@/app/routes"
-import { AuthListener } from "@/components/auth-listener"
-import { LoginForm } from "@/components/login-form"
-import { ProtectedRoute } from "@/components/ProtectedRoute"
-import { SignupForm } from "@/components/signup-form"
 import { ThemeProvider } from "@/components/theme-provider"
 import { PageLoader } from "@/components/ui/loading-spinner"
+import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/contexts/AuthContext"
+import { AuthListener } from "@/features/auth/components/auth-listener"
+import { LoginForm } from "@/features/auth/components/login-form"
+import { ProtectedRoute } from "@/features/auth/components/protected-route"
+import { SignupForm } from "@/features/auth/components/signup-form"
 import { QueryProvider } from "@/lib/query/query-provider"
 
 // Lazy-loaded pages
@@ -46,6 +47,7 @@ function App() {
         <BrowserRouter>
           <AuthProvider>
             <AuthListener />
+            <Toaster position="top-right" expand={false} richColors closeButton />
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path={ROUTES.ROOT} element={<Navigate to={ROUTES.LOGIN} replace />} />

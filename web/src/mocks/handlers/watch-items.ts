@@ -9,24 +9,42 @@ type CreateWatchItemPayload = {
   type: WatchItem["type"]
   threshold: Threshold
   check_every_minutes: number
-  cooldown_hours: number
   save_snapshots: boolean
 }
 
 type UpdateWatchItemPayload = Partial<
   Pick<
     WatchItem,
-    | "url"
-    | "type"
-    | "threshold"
-    | "check_every_minutes"
-    | "cooldown_hours"
-    | "save_snapshots"
-    | "status"
+    "url" | "type" | "threshold" | "check_every_minutes" | "save_snapshots" | "status"
   >
 >
 
 const API_URL = import.meta.env.VITE_API_URL || "/api/v1"
+
+// Вспомогательная функция для добавления display полей к WatchItem
+// В реальном API это бы делал сервер, добавляя данные из истории цен
+function enrichWatchItem(item: WatchItem) {
+  const history = db.getPriceHistory(item.id, "raw")
+  const lastPoint = history[history.length - 1]
+  const previousPoint = history[history.length - 2]
+
+  // Извлекаем название товара из URL (в реальности это парсер делает)
+  const productName = item.url.includes("xiaomi")
+    ? "Xiaomi 13T 256GB"
+    : item.url.includes("wildberries")
+      ? "Товар с Wildberries"
+      : `Товар с ${item.domain}`
+
+  return {
+    ...item,
+    productName,
+    currentPrice: lastPoint?.price,
+    previousPrice: previousPoint?.price || lastPoint?.price,
+    currency: "RUB",
+    inStock: item.type === "availability" ? true : true,
+    notificationCount: db.notifications.filter((n) => n.watch_item_id === item.id).length,
+  }
+}
 
 export const watchItemsHandlers = [
   // GET /watch-items
@@ -43,8 +61,11 @@ export const watchItemsHandlers = [
 
     const paginated = items.slice(offset, offset + limit)
 
+    // Обогащаем данные для отображения
+    const enrichedItems = paginated.map(enrichWatchItem)
+
     return HttpResponse.json({
-      items: paginated,
+      items: enrichedItems,
       total: items.length,
     })
   }),
@@ -68,7 +89,7 @@ export const watchItemsHandlers = [
       )
     }
 
-    return HttpResponse.json(item)
+    return HttpResponse.json(enrichWatchItem(item))
   }),
 
   // PATCH /watch-items/:id

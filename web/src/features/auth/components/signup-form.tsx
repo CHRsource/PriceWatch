@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
+import { toast } from "sonner"
 import { z } from "zod"
 
 import { ROUTES } from "@/app/routes"
@@ -18,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { authAPI } from "@/lib/api"
+import { handleApiError } from "@/lib/error-handler"
 import { getBrowserTimezone, RUSSIAN_TIMEZONES } from "@/lib/timezone"
 import { cn } from "@/lib/utils"
 
@@ -39,7 +41,6 @@ type SignupFormData = z.infer<typeof signupSchema>
 export function SignupForm({ className, ...props }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [showConfirmation, setShowConfirmation] = useState(false)
 
   const {
@@ -59,19 +60,16 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
 
   const onSubmit = async (data: SignupFormData) => {
     setIsLoading(true)
-    setError(null)
 
     try {
       await authAPI.register(data.email, data.password, data.timezone)
+      toast.success("Регистрация успешна!", {
+        description: "Проверьте email для подтверждения аккаунта",
+      })
       // Показываем сообщение о подтверждении email
       setShowConfirmation(true)
     } catch (err: unknown) {
-      const axiosError = err as { response?: { status?: number; data?: { error?: { message?: string } } } }
-      if (axiosError.response?.status === 409) {
-        setError("Пользователь с таким email уже существует")
-      } else {
-        setError(axiosError.response?.data?.error?.message || "Ошибка при регистрации")
-      }
+      handleApiError(err, "Ошибка при регистрации. Попробуйте другой email.")
     } finally {
       setIsLoading(false)
     }
@@ -115,12 +113,6 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)}>
             <FieldGroup className="gap-5">
-              {error && (
-                <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
-                  {error}
-                </div>
-              )}
-
               <Field>
                 <FieldLabel htmlFor="name">Полное имя</FieldLabel>
                 <Input
@@ -147,10 +139,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
 
               <Field>
                 <FieldLabel htmlFor="timezone">Часовой пояс</FieldLabel>
-                <Select
-                  value={timezone}
-                  onValueChange={(value) => setValue("timezone", value)}
-                >
+                <Select value={timezone} onValueChange={(value) => setValue("timezone", value)}>
                   <SelectTrigger id="timezone" className="w-full">
                     <SelectValue placeholder="Выберите часовой пояс" />
                   </SelectTrigger>

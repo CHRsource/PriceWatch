@@ -3,7 +3,7 @@ import { IconGripVertical } from "@tabler/icons-react"
 
 import { Button } from "@/components/ui/button"
 
-export function DragHandle({ id }: { id: number }) {
+export function DragHandle({ id }: { id: string | number }) {
   const { attributes, listeners } = useSortable({
     id,
   })

@@ -1,4 +1,5 @@
 import "./index.css"
+import "@/lib/zod-error-map" // Русская локализация ошибок Zod
 
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"

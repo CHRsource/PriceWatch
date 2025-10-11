@@ -5,14 +5,14 @@ import {
   IconCircleCheckFilled,
   IconClock,
   IconDotsVertical,
+  IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
   IconReload,
   IconTrash,
 } from "@tabler/icons-react"
-import { toast } from "sonner"
 
-import { MiniPriceChart } from "@/components/mini-price-chart"
+import { MiniPriceChart } from "@/components/charts/mini-price-chart"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -24,10 +24,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { type WatchItem } from "@/lib/schemas/watch-item"
+import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
+
+import { useRunCheck, useUpdateWatchItem } from "../hooks/use-watch-items"
+import { DeleteItemDialog } from "./delete-item-dialog"
+import { EditItemDialog } from "./edit-item-dialog"
 
 interface WatchItemsCardsProps {
-  data: WatchItem[]
+  data: WatchItemDisplay[]
 }
 
 // Генерируем mock данные графика для каждого товара
@@ -50,18 +54,24 @@ const generateMockChartData = (currentPrice: number, previousPrice: number) => {
 }
 
 export function WatchItemsCards({ data }: WatchItemsCardsProps) {
+  // Хуки для операций
+  const runCheckMutation = useRunCheck()
+  const updateMutation = useUpdateWatchItem()
+
   return (
     <TooltipProvider>
       <div className="flex flex-col gap-4 px-4 lg:px-6">
         <h2 className="text-lg font-semibold">Товары с графиками</h2>
         <div className="grid grid-cols-1 gap-3">
           {data.map((item) => {
-            const chartData = generateMockChartData(item.currentPrice, item.previousPrice)
-            const priceChange = item.previousPrice - item.currentPrice
+            const currentPrice = item.currentPrice ?? 0
+            const previousPrice = item.previousPrice ?? currentPrice
+            const chartData = generateMockChartData(currentPrice, previousPrice)
+            const priceChange = previousPrice - currentPrice
             const priceChangePercent =
-              item.previousPrice > 0 ? ((priceChange / item.previousPrice) * 100).toFixed(1) : "0"
+              previousPrice > 0 ? ((priceChange / previousPrice) * 100).toFixed(1) : "0"
 
-            const lastCheckDate = new Date(item.lastCheckedAt)
+            const lastCheckDate = item.last_checked_at ? new Date(item.last_checked_at) : new Date()
             const timeAgo = lastCheckDate.toLocaleTimeString("ru-RU", {
               hour: "2-digit",
               minute: "2-digit",
@@ -77,7 +87,9 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                     {/* Первый ряд: Заголовок и кнопки */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <h3 className="font-medium text-l line-clamp-1">{item.productName}</h3>
+                        <h3 className="font-medium text-l line-clamp-1">
+                          {item.productName || "Товар"}
+                        </h3>
                         <Badge
                           variant="outline"
                           className={
@@ -94,7 +106,18 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                       <div className="flex items-center gap-2">
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" className="size-8">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="size-8"
+                              onClick={() => {
+                                const newStatus = item.status === "active" ? "paused" : "active"
+                                updateMutation.mutate({
+                                  id: item.id,
+                                  payload: { status: newStatus },
+                                })
+                              }}
+                            >
                               {item.status === "active" ? (
                                 <IconPlayerPause className="size-4" />
                               ) : (
@@ -112,13 +135,7 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                               variant="outline"
                               size="icon"
                               className="size-8"
-                              onClick={() => {
-                                toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                                  loading: "Запуск проверки...",
-                                  success: "Проверка запущена",
-                                  error: "Ошибка",
-                                })
-                              }}
+                              onClick={() => runCheckMutation.mutate(item.id)}
                             >
                               <IconReload className="size-4" />
                             </Button>
@@ -134,13 +151,46 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem>Редактировать</DropdownMenuItem>
-                            <DropdownMenuItem>Открыть детали</DropdownMenuItem>
+                            <EditItemDialog
+                              itemId={item.id}
+                              defaultValues={{
+                                url: item.url,
+                                type: item.type,
+                                thresholdMode: item.threshold.mode,
+                                thresholdValue:
+                                  item.threshold.mode === "below" && "value" in item.threshold
+                                    ? item.threshold.value
+                                    : undefined,
+                                thresholdPercent:
+                                  item.threshold.mode === "change_pct" &&
+                                  "percent" in item.threshold
+                                    ? item.threshold.percent
+                                    : undefined,
+                                checkIntervalMin: item.check_every_minutes,
+                                saveSnapshots: item.save_snapshots,
+                              }}
+                              trigger={
+                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                  <IconPencil className="size-4" />
+                                  Редактировать
+                                </DropdownMenuItem>
+                              }
+                            />
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-destructive">
-                              <IconTrash className="size-4" />
-                              Удалить
-                            </DropdownMenuItem>
+                            <DeleteItemDialog
+                              itemId={item.id}
+                              itemName={item.productName}
+                              trigger={
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={(e) => e.preventDefault()}
+                                  className="text-destructive"
+                                >
+                                  <IconTrash className="size-4" />
+                                  Удалить
+                                </DropdownMenuItem>
+                              }
+                            />
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -153,7 +203,7 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                         {/* Статус и время */}
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
                           <div className="flex items-center gap-1.5">
-                            {item.inStock ? (
+                            {(item.inStock ?? true) ? (
                               <>
                                 <IconCircleCheckFilled className="size-3.5 text-green-500" />
                                 <span>В наличии</span>
@@ -185,7 +235,7 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                           </div>
                           <div className="flex flex-col">
                             <div className="text-xl font-semibold tabular-nums">
-                              {item.currentPrice.toLocaleString("ru-RU")} ₽
+                              {currentPrice.toLocaleString("ru-RU")} ₽
                             </div>
                             {priceChange !== 0 && (
                               <div
@@ -196,6 +246,19 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                                 {priceChangePercent}%)
                               </div>
                             )}
+                          </div>
+                        </div>
+
+                        {/* Условие отслеживания */}
+                        <div className="flex flex-col gap-1 pt-2">
+                          <span className="text-xs text-muted-foreground">Условие:</span>
+                          <div className="text-sm font-medium tabular-nums text-muted-foreground">
+                            {item.threshold.mode === "below" && "value" in item.threshold && (
+                              <>&lt; {item.threshold.value.toLocaleString("ru-RU")} ₽</>
+                            )}
+                            {item.threshold.mode === "change_pct" &&
+                              "percent" in item.threshold && <>≥ {item.threshold.percent}%</>}
+                            {item.threshold.mode === "in_stock" && <>Наличие товара</>}
                           </div>
                         </div>
                       </div>

@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/AuthContext"
 import { authAPI } from "@/lib/api"
+import { handleApiError } from "@/lib/error-handler"
 import { cn } from "@/lib/utils"
 
 interface LoginFormData {
@@ -25,7 +26,6 @@ interface LoginFormData {
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
   const { login } = useAuth()
-  const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
   const {
@@ -41,19 +41,13 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true)
-    setError(null)
 
     try {
       const response = await authAPI.login(data.email, data.password)
       login(response.access_token, response.refresh_token)
       navigate("/dashboard")
     } catch (err: unknown) {
-      const errorMessage =
-        err && typeof err === "object" && "response" in err
-          ? (err as { response?: { data?: { error?: { message?: string } } } }).response?.data
-              ?.error?.message
-          : undefined
-      setError(errorMessage || "Ошибка входа. Проверьте данные.")
+      handleApiError(err, "Ошибка входа. Проверьте данные.")
     } finally {
       setIsLoading(false)
     }
@@ -95,11 +89,6 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
                 Или продолжить с
               </FieldSeparator>
-              {error && (
-                <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
-                  {error}
-                </div>
-              )}
               <Field>
                 <FieldLabel htmlFor="email">Электронная почта</FieldLabel>
                 <Input

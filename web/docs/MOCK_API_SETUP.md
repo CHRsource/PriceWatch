@@ -228,7 +228,6 @@ await api.post('/watch-items', {
   type: 'price',
   threshold: { mode: 'below', value: 79990, currency: 'RUB' },
   check_every_minutes: 180,
-  cooldown_hours: 6,
   save_snapshots: true,
 })
 ```
