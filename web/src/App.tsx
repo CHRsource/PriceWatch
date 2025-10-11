@@ -15,6 +15,9 @@ import { QueryProvider } from "@/lib/query/query-provider"
 // Lazy-loaded pages
 const Dashboard = lazy(() => import("@/app/dashboard/Dashboard"))
 const ForgotPasswordPage = lazy(() => import("@/app/forgot-password"))
+const NotificationsPage = lazy(() => import("@/app/notifications/Notifications"))
+const PriceHistoryPage = lazy(() => import("@/app/price-history/PriceHistory"))
+const AppLayout = lazy(() => import("@/app/AppLayout"))
 
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -55,13 +58,16 @@ function App() {
                 <Route path={ROUTES.SIGNUP} element={<SignupPage />} />
                 <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
                 <Route
-                  path={ROUTES.DASHBOARD}
                   element={
                     <ProtectedRoute>
-                      <Dashboard />
+                      <AppLayout />
                     </ProtectedRoute>
                   }
-                />
+                >
+                  <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
+                  <Route path={ROUTES.NOTIFICATIONS} element={<NotificationsPage />} />
+                  <Route path={ROUTES.PRICE_HISTORY} element={<PriceHistoryPage />} />
+                </Route>
               </Routes>
             </Suspense>
           </AuthProvider>

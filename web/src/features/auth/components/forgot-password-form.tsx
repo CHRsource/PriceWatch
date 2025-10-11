@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -37,9 +39,9 @@ export function ForgotPasswordForm({
             </Button>
             <FieldDescription className="text-center">
               Вспомнили пароль?{" "}
-              <a href="/login" className="underline">
+              <Link to="/login" className="underline">
                 Войти
-              </a>
+              </Link>
             </FieldDescription>
           </FieldGroup>
         </form>

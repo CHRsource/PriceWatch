@@ -1,5 +1,6 @@
 import { IconBell, IconEye, IconHelp, IconReceipt, IconShoppingBag } from "@tabler/icons-react"
 import * as React from "react"
+import { Link } from "react-router-dom"
 
 import { NavMain } from "@/components/layout/nav-main"
 import { NavSecondary } from "@/components/layout/nav-secondary"
@@ -27,14 +28,14 @@ const data = {
       icon: IconEye,
     },
     {
-      title: "Уведомления",
-      url: "/notifications",
-      icon: IconBell,
-    },
-    {
       title: "История цен",
       url: "/price-history",
       icon: IconReceipt,
+    },
+    {
+      title: "Уведомления",
+      url: "/notifications",
+      icon: IconBell,
     },
   ],
   navSecondary: [
@@ -53,10 +54,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:!p-1.5">
-              <a href="/dashboard">
+              <Link to="/dashboard">
                 <IconShoppingBag className="!size-5" />
                 <span className="text-base font-semibold">PriceWatch</span>
-              </a>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

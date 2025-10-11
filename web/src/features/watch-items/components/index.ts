@@ -1,4 +1,3 @@
-export { type WatchItem, watchItemSchema } from "../types"
 export { TableCellViewer } from "./cell-viewer"
 export { CreateItemDialog } from "./create-item-dialog"
 export { columns } from "./data-table/columns"

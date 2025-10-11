@@ -1,5 +1,6 @@
 import { ShoppingCart } from "lucide-react"
 import { useState } from "react"
+import { Link } from "react-router-dom"
 
 import { ModeToggle } from "@/components/mode-toggle"
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form"
@@ -62,12 +63,12 @@ export default function ForgotPasswordPage() {
         <ModeToggle />
       </div>
       <div className="flex w-full max-w-xs flex-col gap-6">
-        <a href="/" className="flex items-center gap-2 self-center font-medium">
+        <Link to="/" className="flex items-center gap-2 self-center font-medium">
           <div className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
             <ShoppingCart className="size-4" />
           </div>
           PriceWatch
-        </a>
+        </Link>
 
         {step === "request" && <ForgotPasswordForm onSubmit={handleEmailSubmit} />}
 
@@ -86,12 +87,12 @@ export default function ForgotPasswordPage() {
             <div className="text-center">
               <h2 className="text-xl font-semibold mb-2">Пароль успешно изменен!</h2>
               <p className="text-muted-foreground mb-4">Теперь вы можете войти с новым паролем</p>
-              <a
-                href="/login"
+              <Link
+                to="/login"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center justify-center rounded-md px-8 py-2 font-medium transition-colors"
               >
                 Войти
-              </a>
+              </Link>
             </div>
           </div>
         )}

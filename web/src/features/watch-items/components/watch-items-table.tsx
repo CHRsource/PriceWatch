@@ -47,7 +47,7 @@ import { EditItemDialog } from "./edit-item-dialog"
 const columns: ColumnDef<WatchItemDisplay>[] = [
   {
     accessorKey: "productName",
-    header: ({ column }) => <div className="pl-2">Товар</div>,
+    header: () => <div className="pl-2">Товар</div>,
     cell: ({ row }) => {
       const domain = row.original.domain
       const domainBadgeColor =

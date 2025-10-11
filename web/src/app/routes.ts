@@ -9,6 +9,8 @@ export const ROUTES = {
   SIGNUP: "/signup",
   FORGOT_PASSWORD: "/forgot-password",
   DASHBOARD: "/dashboard",
+  NOTIFICATIONS: "/notifications",
+  PRICE_HISTORY: "/price-history",
 } as const
 
 export type RouteKey = keyof typeof ROUTES

@@ -14,6 +14,7 @@ export function ResetPasswordForm({
 }) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState<string>("")
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -22,10 +23,11 @@ export function ResetPasswordForm({
     const confirmPassword = formData.get("confirmPassword") as string
 
     if (password !== confirmPassword) {
-      alert("Пароли не совпадают")
+      setPasswordError("Пароли не совпадают")
       return
     }
 
+    setPasswordError("")
     await onSubmit?.(password)
   }
 
@@ -38,7 +40,7 @@ export function ResetPasswordForm({
       <CardContent>
         <form onSubmit={handleSubmit}>
           <FieldGroup>
-            <Field>
+            <Field data-invalid={!!passwordError || undefined}>
               <FieldLabel htmlFor="password">Новый пароль</FieldLabel>
               <div className="relative">
                 <Input
@@ -48,6 +50,7 @@ export function ResetPasswordForm({
                   placeholder="••••••••"
                   required
                   minLength={8}
+                  aria-invalid={!!passwordError}
                 />
                 <button
                   type="button"
@@ -59,7 +62,7 @@ export function ResetPasswordForm({
               </div>
               <FieldDescription>Минимум 8 символов</FieldDescription>
             </Field>
-            <Field>
+            <Field data-invalid={!!passwordError || undefined}>
               <FieldLabel htmlFor="confirmPassword">Подтвердите пароль</FieldLabel>
               <div className="relative">
                 <Input
@@ -69,6 +72,8 @@ export function ResetPasswordForm({
                   placeholder="••••••••"
                   required
                   minLength={8}
+                  aria-invalid={!!passwordError}
+                  onChange={() => passwordError && setPasswordError("")}
                 />
                 <button
                   type="button"
@@ -82,6 +87,7 @@ export function ResetPasswordForm({
                   )}
                 </button>
               </div>
+              {passwordError && <p className="text-sm text-foreground">{passwordError}</p>}
             </Field>
             <Button type="submit" className="w-full">
               Сбросить пароль
