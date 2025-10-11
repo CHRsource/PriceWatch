@@ -128,20 +128,24 @@ CREATE TABLE watch_items (
     
     -- Настройки порога
     threshold_mode VARCHAR(20) NOT NULL,  -- 'below' | 'change_pct' | 'in_stock'
-    threshold_value NUMERIC(12,2),  -- Для режима 'below'
+    threshold_value NUMERIC(12,2),  -- Для режима 'below' (фиксированный порог)
     threshold_currency CHAR(3),     -- 'RUB', 'USD', 'EUR'
-    threshold_percent NUMERIC(5,2), -- Для режима 'change_pct'
+    threshold_percent NUMERIC(5,2), -- Для режима 'change_pct' (относительное изменение)
     
     -- Настройки проверки
     check_interval_min INTEGER DEFAULT 60,  -- Интервал проверки в минутах
     status VARCHAR(20) DEFAULT 'active',    -- 'active' | 'paused'
+    
+    -- Базовая цена для отслеживания изменений (для режима change_pct)
+    reference_price NUMERIC(12,2),          -- Цена, от которой считаем изменения
+    reference_price_updated_at TIMESTAMP,   -- Когда была обновлена базовая цена
     
     -- Временные метки
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
     last_checked_at TIMESTAMP,
     
-    -- Ограничение: один из threshold_value или threshold_percent должен быть заполнен
+    -- Ограничение: соответствующее поле должно быть заполнено для каждого режима
     CONSTRAINT check_threshold CHECK (
         (threshold_mode = 'below' AND threshold_value IS NOT NULL) OR
         (threshold_mode = 'change_pct' AND threshold_percent IS NOT NULL) OR
@@ -158,10 +162,12 @@ CREATE INDEX idx_watch_items_next_check ON watch_items(last_checked_at)
 **Поля:**
 
 * `threshold_mode` — режим порога:
-  * `below` — уведомить если цена ниже порога
-  * `change_pct` — уведомить при изменении ≥ X%
-  * `in_stock` — уведомить когда появится в наличии
-* `check_interval_min` — как часто проверять (по умолчанию 60 минут)
+  * `below` — уведомить если цена ниже порога (`threshold_value`), затем остановить наблюдение
+  * `change_pct` — уведомить при снижении на X% от последней базы (`threshold_percent`), обновить базу
+  * `in_stock` — уведомить когда появится в наличии, затем остановить наблюдение
+* `check_interval_min` — как часто парсить страницу (по умолчанию 60 минут)
+* `reference_price` — базовая цена для расчета изменений (автоматически обновляется после каждого уведомления)
+* `reference_price_updated_at` — когда была обновлена базовая цена
 * `status` — активно/приостановлено
 
 ---
@@ -217,6 +223,10 @@ CREATE TABLE notifications (
     -- Содержимое
     subject VARCHAR(255),
     message TEXT NOT NULL,
+    
+    -- Данные о цене на момент уведомления
+    price_at_notification NUMERIC(12,2),  -- Цена, которая вызвала уведомление
+    previous_price NUMERIC(12,2),         -- Предыдущая цена (для сравнения)
     
     -- Метаданные
     error_text TEXT,  -- Текст ошибки при неудаче
