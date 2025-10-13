@@ -48,7 +48,7 @@ export class AuthService {
     // Создание пользователя с квотами по умолчанию
     const user = this.userRepository.create({
       email,
-      password: hashedPassword,
+      password_hash: hashedPassword,
       timezone: timezone || 'Europe/Moscow',
       quotas: {
         max_watch_items: 50,
@@ -78,7 +78,7 @@ export class AuthService {
     }
 
     // Проверка пароля
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Неверный email или пароль');
@@ -215,7 +215,7 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(new_password, 10);
 
     // Обновление пароля
-    user.password = hashedPassword;
+    user.password_hash = hashedPassword;
     await this.userRepository.save(user);
 
     // Отметка кода как использованного

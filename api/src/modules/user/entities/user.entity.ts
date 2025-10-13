@@ -18,7 +18,7 @@ export class User {
 
   @Column()
   @Exclude()
-  password: string;
+  password_hash: string;
 
   @Column({ default: 'Europe/Moscow' })
   timezone: string;
