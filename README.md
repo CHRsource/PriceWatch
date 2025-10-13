@@ -98,6 +98,54 @@ flowchart LR
 /deploy         # docker-compose, окружения, шаблоны
 ```
 
+## 🐳 Docker
+
+### Production (все в контейнерах)
+
+```bash
+# 1. Настройте переменные окружения в api/.env
+cp api/.env.example api/.env
+# Отредактируйте api/.env (установите пароли, JWT секреты)
+
+# 2. Запустите все сервисы
+docker-compose up -d
+
+# Доступ:
+# - API: http://localhost:3000
+# - Web: http://localhost:80
+# - PostgreSQL: localhost:5432
+# - Redis: localhost:6379
+```
+
+### Local Development (только инфраструктура)
+
+```bash
+# 1. Запустите только БД и Redis
+docker-compose -f docker-compose.local.yml up -d
+
+# 2. Запустите API локально
+cd api
+npm install
+cp .env.example .env
+npm run start:dev
+
+# 3. Запустите Web локально
+cd web
+npm install
+npm run dev
+
+# Доступ к инфраструктуре:
+# - PostgreSQL: localhost:5432
+# - Redis: localhost:6379
+
+# Опциональные инструменты (запуск с --profile tools):
+docker-compose -f docker-compose.local.yml --profile tools up -d
+# - pgAdmin: http://localhost:5050
+# - Redis Commander: http://localhost:8081
+# - MinIO: http://localhost:9001
+# - MailHog: http://localhost:8025
+```
+
 ## Быстрый старт (локально)
 
 > Подробности — в `DEPLOYMENT.md`. Ниже «быстрая дорожная карта» для запуска в разработке.
@@ -106,20 +154,28 @@ flowchart LR
 2. Скопировать переменные окружения:
 
    ```bash
-   cp deploy/.env.example deploy/.env
+   cp api/.env.example api/.env
    ```
 
-3. Запустить инфраструктуру и сервисы:
+3. Запустить инфраструктуру:
 
    ```bash
-   docker compose -f deploy/compose.dev.yml up -d
+   docker-compose -f docker-compose.local.yml up -d
    ```
 
-4. Открыть:
+4. Запустить API:
 
-   * API: `http://localhost:8000` (`/docs` для Swagger)
-   * Веб-клиент: `http://localhost:3000`
-   * Grafana: `http://localhost:3001` (логин/пароль см. `.env`)
+   ```bash
+   cd api
+   npm install
+   npm run start:dev
+   ```
+
+5. Открыть:
+
+   * API: `http://localhost:3000` (`/api/docs` для Swagger)
+   * PostgreSQL: `localhost:5432`
+   * Redis: `localhost:6379`
 
 ## Соглашения
 
