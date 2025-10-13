@@ -5,13 +5,13 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   OneToMany,
-} from 'typeorm';
-import { Exclude } from 'class-transformer';
-import { WatchItem } from './watch-item.entity';
+} from "typeorm";
+import { Exclude } from "class-transformer";
+import { WatchItem } from "./watch-item.entity";
 
-@Entity('users')
+@Entity("users")
 export class User {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn("uuid")
   id: string;
 
   @Column({ unique: true })
@@ -21,7 +21,7 @@ export class User {
   @Exclude() // исключить из ответов API
   password_hash: string;
 
-  @Column({ default: 'Europe/Moscow' })
+  @Column({ default: "Europe/Moscow" })
   timezone: string;
 
   @Column({ nullable: true })

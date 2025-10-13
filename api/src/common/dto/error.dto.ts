@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { ErrorCode } from '../enums';
+import { ApiProperty } from "@nestjs/swagger";
+import { ErrorCode } from "../enums";
 
 /**
  * Детали ошибки
@@ -20,21 +20,21 @@ export class ErrorDetails {
 export class ApiErrorResponse {
   @ApiProperty({
     enum: ErrorCode,
-    description: 'Код ошибки',
+    description: "Код ошибки",
     example: ErrorCode.BAD_REQUEST,
   })
   code: ErrorCode;
 
   @ApiProperty({
-    description: 'Человекочитаемое описание ошибки',
-    example: 'Неверный формат порога',
+    description: "Человекочитаемое описание ошибки",
+    example: "Неверный формат порога",
   })
   message: string;
 
   @ApiProperty({
     type: ErrorDetails,
     required: false,
-    description: 'Дополнительные детали ошибки',
+    description: "Дополнительные детали ошибки",
   })
   details?: ErrorDetails;
 }

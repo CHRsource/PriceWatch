@@ -2,18 +2,22 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
-  NotFoundException,
   BadRequestException,
-} from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import * as bcrypt from 'bcrypt';
-import { v4 as uuidv4 } from 'uuid';
-import { User } from '../user/entities/user.entity';
-import { RefreshToken } from './entities/refresh-token.entity';
-import { PasswordReset } from './entities/password-reset.entity';
-import { RegisterDto, LoginDto, RefreshTokenDto, PasswordResetDto } from './dto';
+} from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import * as bcrypt from "bcrypt";
+import { v4 as uuidv4 } from "uuid";
+import { User } from "../user/entities/user.entity";
+import { RefreshToken } from "./entities/refresh-token.entity";
+import { PasswordReset } from "./entities/password-reset.entity";
+import {
+  RegisterDto,
+  LoginDto,
+  RefreshTokenDto,
+  PasswordResetDto,
+} from "./dto";
 
 @Injectable()
 export class AuthService {
@@ -39,7 +43,7 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new ConflictException('Пользователь с таким email уже существует');
+      throw new ConflictException("Пользователь с таким email уже существует");
     }
 
     // Хеширование пароля
@@ -49,7 +53,7 @@ export class AuthService {
     const user = this.userRepository.create({
       email,
       password_hash: hashedPassword,
-      timezone: timezone || 'Europe/Moscow',
+      timezone: timezone || "Europe/Moscow",
       quotas: {
         max_watch_items: 50,
         max_manual_checks_per_day: 20,
@@ -74,19 +78,19 @@ export class AuthService {
     const user = await this.userRepository.findOne({ where: { email } });
 
     if (!user) {
-      throw new UnauthorizedException('Неверный email или пароль');
+      throw new UnauthorizedException("Неверный email или пароль");
     }
 
     // Проверка пароля
     const isPasswordValid = await bcrypt.compare(password, user.password_hash);
 
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Неверный email или пароль');
+      throw new UnauthorizedException("Неверный email или пароль");
     }
 
     // Проверка активности аккаунта
     if (!user.is_active) {
-      throw new UnauthorizedException('Аккаунт деактивирован');
+      throw new UnauthorizedException("Аккаунт деактивирован");
     }
 
     // Генерация токенов
@@ -104,21 +108,21 @@ export class AuthService {
     // Поиск refresh token в БД
     const tokenRecord = await this.refreshTokenRepository.findOne({
       where: { token: refresh_token },
-      relations: ['user'],
+      relations: ["user"],
     });
 
     if (!tokenRecord) {
-      throw new UnauthorizedException('Недействительный refresh token');
+      throw new UnauthorizedException("Недействительный refresh token");
     }
 
     // Проверка срока действия
     if (new Date() > tokenRecord.expires_at) {
-      throw new UnauthorizedException('Refresh token истек');
+      throw new UnauthorizedException("Refresh token истек");
     }
 
     // Проверка отзыва
     if (tokenRecord.is_revoked) {
-      throw new UnauthorizedException('Refresh token был отозван');
+      throw new UnauthorizedException("Refresh token был отозван");
     }
 
     // Генерация новых токенов
@@ -141,7 +145,7 @@ export class AuthService {
       { is_revoked: true },
     );
 
-    return { message: 'Успешный выход' };
+    return { message: "Успешный выход" };
   }
 
   /**
@@ -152,7 +156,7 @@ export class AuthService {
 
     if (!user) {
       // Не раскрываем информацию о существовании пользователя
-      return { message: 'Если email существует, код был отправлен' };
+      return { message: "Если email существует, код был отправлен" };
     }
 
     // Генерация 6-значного кода
@@ -176,7 +180,7 @@ export class AuthService {
 
     console.log(`Password reset code for ${email}: ${code}`);
 
-    return { message: 'Если email существует, код был отправлен' };
+    return { message: "Если email существует, код был отправлен" };
   }
 
   /**
@@ -189,7 +193,7 @@ export class AuthService {
     const user = await this.userRepository.findOne({ where: { email } });
 
     if (!user) {
-      throw new BadRequestException('Неверный email или код');
+      throw new BadRequestException("Неверный email или код");
     }
 
     // Поиск кода сброса
@@ -199,16 +203,16 @@ export class AuthService {
         code,
         is_used: false,
       },
-      order: { created_at: 'DESC' },
+      order: { created_at: "DESC" },
     });
 
     if (!resetRecord) {
-      throw new BadRequestException('Неверный email или код');
+      throw new BadRequestException("Неверный email или код");
     }
 
     // Проверка срока действия
     if (new Date() > resetRecord.expires_at) {
-      throw new BadRequestException('Код истек');
+      throw new BadRequestException("Код истек");
     }
 
     // Хеширование нового пароля
@@ -228,7 +232,7 @@ export class AuthService {
       { is_revoked: true },
     );
 
-    return { message: 'Пароль успешно изменен' };
+    return { message: "Пароль успешно изменен" };
   }
 
   /**
@@ -243,7 +247,7 @@ export class AuthService {
 
     // Access token (1 час)
     const access_token = this.jwtService.sign(payload, {
-      expiresIn: '1h',
+      expiresIn: "1h",
     });
 
     // Refresh token (7 дней)
@@ -263,7 +267,7 @@ export class AuthService {
     return {
       access_token,
       refresh_token,
-      token_type: 'Bearer',
+      token_type: "Bearer",
       expires_in_seconds: 3600,
     };
   }

@@ -1,4 +1,4 @@
-import { ThresholdMode } from '../enums';
+import { ThresholdMode } from "../enums";
 
 /**
  * Порог для уведомлений
@@ -42,7 +42,7 @@ export interface ExtractionConfig {
   price_selectors: string[];
   availability_selectors?: string[];
   currency_hint?: string;
-  selectors_source: 'manual' | 'llm';
+  selectors_source: "manual" | "llm";
   llm_confidence?: number;
   llm_model_version?: string;
 }
@@ -55,7 +55,7 @@ export interface ParseResult {
   price?: Price;
   availability?: string;
   selectors_used: Selectors;
-  selectors_source: 'manual' | 'llm';
+  selectors_source: "manual" | "llm";
   llm_confidence?: number;
   snapshot_id?: string;
 }
@@ -108,7 +108,7 @@ export interface PriceHistory {
  */
 export interface Snapshot {
   snapshot_id: string;
-  type: 'html' | 'png';
+  type: "html" | "png";
   size_bytes: number;
   created_at: string;
 }

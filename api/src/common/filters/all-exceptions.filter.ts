@@ -4,10 +4,10 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
-} from '@nestjs/common';
-import { Response } from 'express';
-import { ErrorCode } from '../enums';
-import { ApiErrorResponse } from '../dto/error.dto';
+} from "@nestjs/common";
+import { Response } from "express";
+import { ErrorCode } from "../enums";
+import { ApiErrorResponse } from "../dto/error.dto";
 
 /**
  * Глобальный фильтр исключений
@@ -26,7 +26,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       status = exception.getStatus();
       const exceptionResponse = exception.getResponse();
 
-      if (typeof exceptionResponse === 'object' && 'message' in exceptionResponse) {
+      if (
+        typeof exceptionResponse === "object" &&
+        "message" in exceptionResponse
+      ) {
         errorResponse = this.mapHttpException(status, exceptionResponse as any);
       } else {
         errorResponse = this.mapHttpException(status, {
@@ -36,12 +39,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else if (exception instanceof Error) {
       errorResponse = {
         code: ErrorCode.SERVER_ERROR,
-        message: exception.message || 'Internal server error',
+        message: exception.message || "Internal server error",
       };
     } else {
       errorResponse = {
         code: ErrorCode.SERVER_ERROR,
-        message: 'Unknown error occurred',
+        message: "Unknown error occurred",
       };
     }
 
@@ -53,7 +56,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
   /**
    * Маппинг HTTP статусов в коды ошибок
    */
-  private mapHttpException(status: number, exceptionResponse: any): ApiErrorResponse {
+  private mapHttpException(
+    status: number,
+    exceptionResponse: any,
+  ): ApiErrorResponse {
     let code: ErrorCode;
 
     switch (status) {
@@ -81,7 +87,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     return {
       code,
-      message: exceptionResponse.message || 'An error occurred',
+      message: exceptionResponse.message || "An error occurred",
       details: exceptionResponse.details,
     };
   }

@@ -4,13 +4,12 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-  OneToMany,
-} from 'typeorm';
-import { Exclude } from 'class-transformer';
+} from "typeorm";
+import { Exclude } from "class-transformer";
 
-@Entity('users')
+@Entity("users")
 export class User {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn("uuid")
   id: string;
 
   @Column({ unique: true })
@@ -20,7 +19,7 @@ export class User {
   @Exclude()
   password_hash: string;
 
-  @Column({ default: 'Europe/Moscow' })
+  @Column({ default: "Europe/Moscow" })
   timezone: string;
 
   @Column({ nullable: true })
@@ -35,7 +34,7 @@ export class User {
   @Column({ default: false })
   email_verified: boolean;
 
-  @Column({ type: 'jsonb', nullable: true })
+  @Column({ type: "jsonb", nullable: true })
   quotas: {
     max_watch_items: number;
     max_manual_checks_per_day: number;
