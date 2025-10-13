@@ -2,8 +2,6 @@
 # Запускает только инфраструктуру (БД, Redis и т.д.)
 # Backend и Frontend запускаются локально на хосте
 
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
