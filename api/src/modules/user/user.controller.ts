@@ -1,5 +1,20 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Request, UseGuards } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Request,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
 import { JwtAuthGuard } from "@common/guards/jwt-auth.guard";
 import { UserService } from "./user.service";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
@@ -32,10 +47,11 @@ export class UserController {
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Удаление аккаунта (мягкое)" })
-  @ApiResponse({ status: 204, description: "Аккаунт деактивирован (soft delete)" })
+  @ApiResponse({
+    status: 204,
+    description: "Аккаунт деактивирован (soft delete)",
+  })
   async deleteAccount(@Request() req: any): Promise<void> {
     await this.userService.deleteAccount(req.user.userId);
   }
 }
-
-

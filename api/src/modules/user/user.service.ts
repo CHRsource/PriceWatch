@@ -23,7 +23,10 @@ export class UserService {
     return this.mapToResponse(user);
   }
 
-  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<UserResponseDto> {
+  async updateProfile(
+    userId: string,
+    dto: UpdateProfileDto,
+  ): Promise<UserResponseDto> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException("User not found");
@@ -58,13 +61,10 @@ export class UserService {
       email: user.email,
       timezone: user.timezone,
       name: user.name ?? null,
-      quotas:
-        user.quotas ?? {
-          max_watch_items: 50,
-          max_manual_checks_per_day: 20,
-        },
+      quotas: user.quotas ?? {
+        max_watch_items: 50,
+        max_manual_checks_per_day: 20,
+      },
     };
   }
 }
-
-

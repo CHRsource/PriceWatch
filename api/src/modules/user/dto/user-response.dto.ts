@@ -19,5 +19,3 @@ export class UserResponseDto {
   })
   quotas!: { max_watch_items: number; max_manual_checks_per_day: number };
 }
-
-
