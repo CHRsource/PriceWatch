@@ -66,15 +66,17 @@
 - [x] `POST /auth/password/reset-request` - запрос сброса пароля
 - [x] `POST /auth/password/reset` - сброс пароля
 
-### 4. Модуль пользователей (частично)
+### 4. Модуль пользователей (выполнено)
 
 **Расположение:** `src/modules/user/`
 
 - [x] `entities/user.entity.ts` - сущность пользователя
-- [x] `user.module.ts` - базовый модуль
-- [ ] `user.controller.ts`
-- [ ] `user.service.ts`
-- [ ] DTOs
+- [x] `user.module.ts` - модуль с контроллером/сервисом и репозиториями
+- [x] `user.controller.ts` - `GET/PATCH/DELETE /me` + JWT guard + Swagger
+- [x] `user.service.ts` - `getProfile`, `updateProfile`, `deleteAccount`
+- [x] DTOs: `update-profile.dto.ts`, `user-response.dto.ts`
+
+Примечание: удаление аккаунта реализовано как мягкое (soft delete) — установка `is_active=false` с ревоком refresh-токенов.
 
 ---
 
@@ -88,19 +90,19 @@
 
 #### Задачи:
 
-- [ ] Создать `user.controller.ts`
-  - [ ] `GET /me` - получение профиля
-  - [ ] `PATCH /me` - обновление профиля
-  - [ ] `DELETE /me` - удаление аккаунта
+- [x] Создать `user.controller.ts`
+  - [x] `GET /me` - получение профиля
+  - [x] `PATCH /me` - обновление профиля
+  - [x] `DELETE /me` - мягкое удаление аккаунта (soft delete)
   
-- [ ] Создать `user.service.ts`
-  - [ ] `getProfile(userId)` - получение профиля с квотами
-  - [ ] `updateProfile(userId, data)` - обновление timezone, name
-  - [ ] `deleteAccount(userId)` - мягкое удаление аккаунта
+- [x] Создать `user.service.ts`
+  - [x] `getProfile(userId)` - получение профиля с квотами
+  - [x] `updateProfile(userId, data)` - обновление timezone, name
+  - [x] `deleteAccount(userId)` - деактивация аккаунта и ревок токенов
   
-- [ ] Создать DTOs
-  - [ ] `dto/update-profile.dto.ts`
-  - [ ] `dto/user-response.dto.ts`
+- [x] Создать DTOs
+  - [x] `dto/update-profile.dto.ts`
+  - [x] `dto/user-response.dto.ts`
 
 **Пример структуры:**
 ```typescript
