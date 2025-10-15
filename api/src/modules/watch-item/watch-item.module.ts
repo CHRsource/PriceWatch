@@ -1,7 +1,15 @@
 import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { WatchItem } from "./entities/watch-item.entity";
+import { PriceHistory } from "./entities/price-history.entity";
+import { Snapshot } from "./entities/snapshot.entity";
+import { WatchItemService } from "./watch-item.service";
+import { WatchItemController } from "./watch-item.controller";
 
 @Module({
-  // TODO: Реализовать модуль наблюдений
-  // См. api/TASK.md - Приоритет 3
+  imports: [TypeOrmModule.forFeature([WatchItem, PriceHistory, Snapshot])],
+  controllers: [WatchItemController],
+  providers: [WatchItemService],
+  exports: [WatchItemService],
 })
 export class WatchItemModule {}

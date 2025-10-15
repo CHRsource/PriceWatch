@@ -1,0 +1,153 @@
+import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository, FindOptionsWhere, Between, MoreThanOrEqual, LessThanOrEqual } from "typeorm";
+import { WatchItem } from "./entities/watch-item.entity";
+import { PriceHistory } from "./entities/price-history.entity";
+import { Snapshot } from "./entities/snapshot.entity";
+import { CreateWatchItemDto } from "./dto/create-watch-item.dto";
+import { UpdateWatchItemDto } from "./dto/update-watch-item.dto";
+import { PaginationQueryDto, PaginatedResponseDto } from "../../common/dto/pagination.dto";
+
+@Injectable()
+export class WatchItemService {
+  constructor(
+    @InjectRepository(WatchItem)
+    private readonly watchItemRepository: Repository<WatchItem>,
+    @InjectRepository(PriceHistory)
+    private readonly priceHistoryRepository: Repository<PriceHistory>,
+    @InjectRepository(Snapshot)
+    private readonly snapshotRepository: Repository<Snapshot>,
+  ) {}
+
+  async create(userId: string, dto: CreateWatchItemDto): Promise<WatchItem> {
+    if (!userId) {
+      throw new UnauthorizedException("Missing authenticated user id");
+    }
+    const entity = this.watchItemRepository.create({
+      user_id: userId,
+      url: dto.url,
+      domain: dto.domain,
+      threshold_mode: dto.threshold_mode,
+      threshold_value: dto.threshold_value,
+      threshold_currency: dto.threshold_currency,
+      threshold_percent: dto.threshold_percent,
+      check_interval_min: dto.check_interval_min ?? 60,
+    });
+    return await this.watchItemRepository.save(entity);
+  }
+
+  async findAll(
+    userId: string,
+    query: PaginationQueryDto & { domain?: string; status?: string; type?: string; sort?: string },
+  ): Promise<PaginatedResponseDto<WatchItem>> {
+    const where: FindOptionsWhere<WatchItem> = { user_id: userId } as FindOptionsWhere<WatchItem>;
+    if (query.domain) (where as any).domain = query.domain;
+    if (query.status) (where as any).status = query.status as any;
+
+    const order: Record<string, "ASC" | "DESC"> = {};
+    if (query.sort) {
+      const [field, dir] = query.sort.split(":");
+      if (field) order[field] = (dir?.toUpperCase() === "ASC" ? "ASC" : "DESC");
+    } else {
+      order["created_at"] = "DESC";
+    }
+
+    const [items, total] = await this.watchItemRepository.findAndCount({
+      where,
+      order,
+      skip: query.offset ?? 0,
+      take: query.limit ?? 20,
+    });
+
+    return { items, total };
+  }
+
+  async findOne(userId: string, id: string): Promise<WatchItem> {
+    const item = await this.watchItemRepository.findOne({ where: { id, user_id: userId } });
+    if (!item) throw new NotFoundException("Watch item not found");
+    return item;
+  }
+
+  async update(userId: string, id: string, dto: UpdateWatchItemDto): Promise<WatchItem> {
+    const item = await this.findOne(userId, id);
+    Object.assign(item, dto);
+    return await this.watchItemRepository.save(item);
+  }
+
+  async remove(userId: string, id: string): Promise<void> {
+    const item = await this.findOne(userId, id);
+    await this.watchItemRepository.remove(item);
+  }
+
+  async manualCheck(userId: string, id: string): Promise<{ queued: boolean }> {
+    await this.findOne(userId, id);
+    return { queued: true };
+  }
+
+  async getHistory(
+    userId: string,
+    id: string,
+    query: { offset?: number; limit?: number; from?: Date; to?: Date; sort?: string },
+  ): Promise<PaginatedResponseDto<PriceHistory>> {
+    await this.findOne(userId, id);
+
+    let where: FindOptionsWhere<PriceHistory> | any = { watch_item_id: id };
+    if (query.from && query.to) {
+      where.checked_at = Between(query.from, query.to);
+    } else if (query.from) {
+      where.checked_at = MoreThanOrEqual(query.from);
+    } else if (query.to) {
+      where.checked_at = LessThanOrEqual(query.to);
+    }
+
+    const order: Record<string, "ASC" | "DESC"> = {};
+    if (query.sort) {
+      const [field, dir] = query.sort.split(":");
+      if (field) order[field] = (dir?.toUpperCase() === "ASC" ? "ASC" : "DESC");
+    } else {
+      order["checked_at"] = "DESC";
+    }
+
+    const [items, total] = await this.priceHistoryRepository.findAndCount({
+      where,
+      order,
+      skip: query.offset ?? 0,
+      take: query.limit ?? 50,
+    });
+
+    return { items, total };
+  }
+
+  async getSnapshots(
+    userId: string,
+    id: string,
+    query: { offset?: number; limit?: number; sort?: string },
+  ): Promise<PaginatedResponseDto<Snapshot>> {
+    await this.findOne(userId, id);
+
+    const order: Record<string, "ASC" | "DESC"> = {};
+    if (query.sort) {
+      const [field, dir] = query.sort.split(":");
+      if (field) order[field] = (dir?.toUpperCase() === "ASC" ? "ASC" : "DESC");
+    } else {
+      order["created_at"] = "DESC";
+    }
+
+    const [items, total] = await this.snapshotRepository.findAndCount({
+      where: { watch_item_id: id } as FindOptionsWhere<Snapshot>,
+      order,
+      skip: query.offset ?? 0,
+      take: query.limit ?? 50,
+    });
+    return { items, total };
+  }
+
+  async getSnapshot(userId: string, id: string, snapshotId: string): Promise<Snapshot> {
+    await this.findOne(userId, id);
+    const snap = await this.snapshotRepository.findOne({ where: { id: snapshotId, watch_item_id: id } });
+    if (!snap) throw new NotFoundException("Snapshot not found");
+    return snap;
+  }
+}
+
+ 

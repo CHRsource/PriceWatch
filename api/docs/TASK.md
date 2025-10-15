@@ -8,8 +8,8 @@
 
 - [x] Базовая структура проекта
 - [x] Модуль аутентификации (полностью)
-- [ ] Модуль пользователей
-- [ ] Модуль наблюдений (watch-items)
+- [x] Модуль пользователей
+- [x] Модуль наблюдений (watch-items)
 - [ ] Модуль уведомлений
 - [ ] Модуль источников
 - [ ] Модуль извлечения данных
@@ -149,37 +149,37 @@ watch-item/
 
 #### Задачи:
 
-- [ ] Создать entities
-  - [ ] `watch-item.entity.ts` - основная сущность наблюдения
-  - [ ] `price-history.entity.ts` - история цен
-  - [ ] `snapshot.entity.ts` - снимки страниц
+- [x] Создать entities
+  - [x] `watch-item.entity.ts` - основная сущность наблюдения
+  - [x] `price-history.entity.ts` - история цен
+  - [x] `snapshot.entity.ts` - снимки страниц
   
-- [ ] Создать DTOs
-  - [ ] `create-watch-item.dto.ts` - создание наблюдения
-  - [ ] `update-watch-item.dto.ts` - обновление порогов/статуса
-  - [ ] `watch-item-response.dto.ts` - формат ответа
-  - [ ] `price-history-query.dto.ts` - параметры запроса истории
+- [x] Создать DTOs
+  - [x] `create-watch-item.dto.ts` - создание наблюдения
+  - [x] `update-watch-item.dto.ts` - обновление порогов/статуса
+  - [x] `watch-item-response.dto.ts` - формат ответа
+  - [x] `price-history-query.dto.ts` - параметры запроса истории
   
-- [ ] Реализовать service
-  - [ ] `create()` - создание наблюдения
-  - [ ] `findAll()` - список с пагинацией и фильтрами
-  - [ ] `findOne()` - детали наблюдения
-  - [ ] `update()` - обновление
-  - [ ] `remove()` - удаление
-  - [ ] `manualCheck()` - ручная проверка
-  - [ ] `getHistory()` - история цен
-  - [ ] `getSnapshots()` - список снимков
+- [x] Реализовать service
+  - [x] `create()` - создание наблюдения
+  - [x] `findAll()` - список с пагинацией и фильтрами
+  - [x] `findOne()` - детали наблюдения
+  - [x] `update()` - обновление
+  - [x] `remove()` - удаление
+  - [x] `manualCheck()` - ручная проверка
+  - [x] `getHistory()` - история цен
+  - [x] `getSnapshots()` - список снимков
   
-- [ ] Реализовать controller
-  - [ ] `GET /watch-items` - список
-  - [ ] `POST /watch-items` - создание
-  - [ ] `GET /watch-items/:id` - детали
-  - [ ] `PATCH /watch-items/:id` - обновление
-  - [ ] `DELETE /watch-items/:id` - удаление
-  - [ ] `POST /watch-items/:id/check` - ручная проверка
-  - [ ] `GET /watch-items/:id/history` - история
-  - [ ] `GET /watch-items/:id/snapshots` - снимки
-  - [ ] `GET /watch-items/:id/snapshots/:snapshotId` - получение снимка
+- [x] Реализовать controller
+  - [x] `GET /watch-items` - список
+  - [x] `POST /watch-items` - создание
+  - [x] `GET /watch-items/:id` - детали
+  - [x] `PATCH /watch-items/:id` - обновление
+  - [x] `DELETE /watch-items/:id` - удаление
+  - [x] `POST /watch-items/:id/check` - ручная проверка
+  - [x] `GET /watch-items/:id/history` - история
+  - [x] `GET /watch-items/:id/snapshots` - снимки
+  - [x] `GET /watch-items/:id/snapshots/:snapshotId` - получение снимка
 
 **Важные детали:**
 - Поддержка пагинации (`limit`, `offset`)
@@ -373,8 +373,8 @@ api/
 │   ├── config/
 │   └── modules/
 │       ├── auth/                  # ✅ ГОТОВ
-│       ├── user/                  # 🚧 В процессе
-│       ├── watch-item/            # ❌ TODO
+│       ├── user/                  # ✅ Готов
+│       ├── watch-item/            # ✅ Готов
 │       ├── notification/          # ❌ TODO
 │       ├── source/                # ❌ TODO
 │       ├── job/                   # ❌ TODO
