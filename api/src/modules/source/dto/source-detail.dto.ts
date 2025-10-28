@@ -13,7 +13,7 @@ export class SourceDetailDto {
   @ApiProperty({ type: [String] })
   currency_hints: string[];
 
-  @ApiProperty({ enum: ['llm', 'manual'] })
+  @ApiProperty({ enum: ["llm", "manual"] })
   selectors_source: string;
 
   @ApiProperty()

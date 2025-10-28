@@ -13,6 +13,6 @@ export class SourceDomainDto {
   @ApiProperty()
   avg_latency_ms: number;
 
-  @ApiProperty({ enum: ['ok', 'throttled', 'disabled'] })
+  @ApiProperty({ enum: ["ok", "throttled", "disabled"] })
   status: string;
 }
