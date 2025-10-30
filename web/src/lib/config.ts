@@ -25,6 +25,27 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((val) => val === "true"),
+  // Per-feature MSW toggles (default: true)
+  VITE_MOCK_AUTH: z
+    .string()
+    .optional()
+    .transform((val) => (val === undefined ? true : val === "true")),
+  VITE_MOCK_WATCH_ITEMS: z
+    .string()
+    .optional()
+    .transform((val) => (val === undefined ? true : val === "true")),
+  VITE_MOCK_NOTIFICATIONS: z
+    .string()
+    .optional()
+    .transform((val) => (val === undefined ? true : val === "true")),
+  VITE_MOCK_SOURCES: z
+    .string()
+    .optional()
+    .transform((val) => (val === undefined ? true : val === "true")),
+  VITE_MOCK_USER: z
+    .string()
+    .optional()
+    .transform((val) => (val === undefined ? true : val === "true")),
 })
 
 /**
@@ -35,6 +56,11 @@ function parseEnv() {
   const result = envSchema.safeParse({
     VITE_API_URL: import.meta.env.VITE_API_URL,
     VITE_ENABLE_MOCKS: import.meta.env.VITE_ENABLE_MOCKS,
+    VITE_MOCK_AUTH: import.meta.env.VITE_MOCK_AUTH,
+    VITE_MOCK_WATCH_ITEMS: import.meta.env.VITE_MOCK_WATCH_ITEMS,
+    VITE_MOCK_NOTIFICATIONS: import.meta.env.VITE_MOCK_NOTIFICATIONS,
+    VITE_MOCK_SOURCES: import.meta.env.VITE_MOCK_SOURCES,
+    VITE_MOCK_USER: import.meta.env.VITE_MOCK_USER,
   })
 
   if (!result.success) {

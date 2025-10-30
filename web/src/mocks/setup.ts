@@ -10,7 +10,8 @@ export const worker = setupWorker(...handlers)
 export async function startMockServer() {
   if (import.meta.env.DEV) {
     return worker.start({
-      onUnhandledRequest: "warn", // Предупреждать о немокнутых запросах
+      // Разрешать непрослушанные запросы идти на реальный API, чтобы частично отключать моки
+      onUnhandledRequest: "bypass",
     })
   }
 }
