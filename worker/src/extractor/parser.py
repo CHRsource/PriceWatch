@@ -1,10 +1,14 @@
 import asyncio
-from playwright.async_api import async_playwright
-from bs4 import BeautifulSoup
 import re
 from typing import Optional
 
-async def render_page(url: str, headless: bool = True, timeout: int = 60000, site: Optional[str] = None):
+from bs4 import BeautifulSoup
+from playwright.async_api import async_playwright
+
+
+async def render_page(
+    url: str, headless: bool = True, timeout: int = 60000, site: Optional[str] = None
+):
     """
     Рендерим страницу с помощью Playwright и возвращаем HTML + (опциональный) скриншот.
     Если для сайта известен стабильный селектор цены, пробуем дождаться его.
@@ -26,10 +30,12 @@ async def render_page(url: str, headless: bool = True, timeout: int = 60000, sit
             )
         )
         # немного маскировки автоматизации
-        await context.add_init_script("""
+        await context.add_init_script(
+            """
             Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
             Object.defineProperty(navigator, 'plugins', { get: () => [1,2,3,4,5] });
-        """)
+        """
+        )
         page = await context.new_page()
 
         # навигация — ждём DOMContentLoaded, затем явное ожидание селектора для сайта
@@ -43,10 +49,16 @@ async def render_page(url: str, headless: bool = True, timeout: int = 60000, sit
         # Если мы знаем стабильный селектор для сайта — подождём его (увеличенный timeout для WB)
         try:
             if site and "ozon" in site.lower():
-                await page.wait_for_selector("span[class*='tsHeadline600Large'], span.tsHeadline600Large", timeout=8000)
+                await page.wait_for_selector(
+                    "span[class*='tsHeadline600Large'], span.tsHeadline600Large",
+                    timeout=8000,
+                )
             elif site and ("wildberries" in site.lower() or site == "wb"):
                 # увеличим timeout — sometimes detail.aspx загружается медленнее
-                await page.wait_for_selector("h3[class*='color_danger'], h3[class*='mo-typography_color_danger']", timeout=12000)
+                await page.wait_for_selector(
+                    "h3[class*='color_danger'], h3[class*='mo-typography_color_danger']",
+                    timeout=12000,
+                )
         except:
             pass
 
@@ -120,7 +132,9 @@ def extract_first_price(text: str) -> str:
     if not text:
         return ""
     # ищем «число + ₽/руб/RUB»
-    matches = re.findall(r"\d[\d\s\u00A0\u2009\u202F]*\s*(?:₽|руб|RUB)", text, flags=re.IGNORECASE)
+    matches = re.findall(
+        r"\d[\d\s\u00A0\u2009\u202F]*\s*(?:₽|руб|RUB)", text, flags=re.IGNORECASE
+    )
     if matches:
         return _clean_price_text(matches[0])
     # fallback: первое большое число (>=2 цифр)
@@ -130,7 +144,9 @@ def extract_first_price(text: str) -> str:
     return ""
 
 
-def extract_by_selector(html: str, selector: str = None, site: Optional[str] = None) -> str:
+def extract_by_selector(
+    html: str, selector: str = None, site: Optional[str] = None
+) -> str:
     """
     Извлекает цену (raw текст) с HTML страницы Ozon/Wildberries.
     Приоритет:
@@ -171,7 +187,11 @@ def extract_by_selector(html: str, selector: str = None, site: Optional[str] = N
                 el = soup.select_one(s)
                 if el:
                     raw = _clean_price_text(el.get_text(" ", strip=True))
-                    if raw and not looks_like_size_or_code(raw) and re.search(r"\d", raw):
+                    if (
+                        raw
+                        and not looks_like_size_or_code(raw)
+                        and re.search(r"\d", raw)
+                    ):
                         fp = extract_first_price(raw)
                         if fp:
                             return fp
@@ -183,14 +203,18 @@ def extract_by_selector(html: str, selector: str = None, site: Optional[str] = N
         wb_selectors = [
             "h3[class*='color_danger']",
             "h3[class*='mo-typography_color_danger']",
-            "div.price-block h3"
+            "div.price-block h3",
         ]
         for s in wb_selectors:
             try:
                 el = soup.select_one(s)
                 if el:
                     raw = _clean_price_text(el.get_text(" ", strip=True))
-                    if raw and not looks_like_size_or_code(raw) and re.search(r"\d", raw):
+                    if (
+                        raw
+                        and not looks_like_size_or_code(raw)
+                        and re.search(r"\d", raw)
+                    ):
                         fp = extract_first_price(raw)
                         if fp:
                             return fp

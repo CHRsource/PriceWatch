@@ -1,14 +1,18 @@
-from pydantic import BaseModel, HttpUrl
 from typing import Optional
+
+from pydantic import BaseModel, HttpUrl
+
 
 class DryRunRequest(BaseModel):
     url: HttpUrl
     save_snapshot: Optional[bool] = False
 
+
 class PriceResult(BaseModel):
     value: int
     currency: str
     raw: str
+
 
 class DryRunResponse(BaseModel):
     domain: str

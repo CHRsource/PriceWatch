@@ -1,5 +1,6 @@
-import openai
 import json
+
+import openai
 
 # Настрой API ключ через окружение: export OPENAI_API_KEY="..."
 OPENAI_MODEL = "gpt-5-mini"
