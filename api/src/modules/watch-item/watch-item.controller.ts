@@ -10,6 +10,7 @@ import {
   Request,
   UseGuards,
   UnauthorizedException,
+  ParseUUIDPipe,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
@@ -52,7 +53,10 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Детали наблюдения" })
   @Get(":id")
-  async findOne(@Request() req: any, @Param("id") id: string) {
+  async findOne(
+    @Request() req: any,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.findOne(userId, id);
@@ -62,7 +66,7 @@ export class WatchItemController {
   @Patch(":id")
   async update(
     @Request() req: any,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Body() dto: UpdateWatchItemDto,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
@@ -72,7 +76,10 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Удалить наблюдение" })
   @Delete(":id")
-  async remove(@Request() req: any, @Param("id") id: string) {
+  async remove(
+    @Request() req: any,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     await this.service.remove(userId, id);
@@ -81,7 +88,10 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Ручная проверка" })
   @Post(":id/check")
-  async manualCheck(@Request() req: any, @Param("id") id: string) {
+  async manualCheck(
+    @Request() req: any,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.manualCheck(userId, id);
@@ -91,7 +101,7 @@ export class WatchItemController {
   @Get(":id/history")
   async getHistory(
     @Request() req: any,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Query() query: PriceHistoryQueryDto,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
@@ -103,7 +113,7 @@ export class WatchItemController {
   @Get(":id/snapshots")
   async getSnapshots(
     @Request() req: any,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Query() query: PaginationQueryDto,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
@@ -115,7 +125,7 @@ export class WatchItemController {
   @Get(":id/snapshots/:snapshotId")
   async getSnapshot(
     @Request() req: any,
-    @Param("id") id: string,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Param("snapshotId") snapshotId: string,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
