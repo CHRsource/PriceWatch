@@ -1,7 +1,11 @@
 import { Module } from "@nestjs/common";
+import { SourceController } from "./source.controller";
+import { SourceService } from "./source.service";
+import { SourceRepository } from "./repositories/source.repository";
 
 @Module({
-  // TODO: Реализовать модуль источников
-  // См. api/TASK.md - Приоритет 5
+  controllers: [SourceController],
+  providers: [SourceService, SourceRepository],
+  exports: [SourceService],
 })
 export class SourceModule {}
