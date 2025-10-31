@@ -41,5 +41,3 @@ export class WatchItemResponseDto {
   @ApiProperty()
   updated_at: Date;
 }
-
- 

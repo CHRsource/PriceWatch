@@ -1,5 +1,15 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsEnum, IsInt, IsOptional, IsString, IsUrl, Max, Min, ValidateIf, IsNumber } from "class-validator";
+import {
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Max,
+  Min,
+  ValidateIf,
+  IsNumber,
+} from "class-validator";
 import { ThresholdMode, WatchItemStatus } from "../../../common/enums";
 
 export class UpdateWatchItemDto {
@@ -35,17 +45,22 @@ export class UpdateWatchItemDto {
   @Max(100)
   threshold_percent?: number;
 
-  @ApiPropertyOptional({ description: "Интервал проверки в минутах", minimum: 5, maximum: 1440 })
+  @ApiPropertyOptional({
+    description: "Интервал проверки в минутах",
+    minimum: 5,
+    maximum: 1440,
+  })
   @IsOptional()
   @IsInt()
   @Min(5)
   @Max(1440)
   check_interval_min?: number;
 
-  @ApiPropertyOptional({ enum: WatchItemStatus, description: "Статус наблюдения" })
+  @ApiPropertyOptional({
+    enum: WatchItemStatus,
+    description: "Статус наблюдения",
+  })
   @IsOptional()
   @IsEnum(WatchItemStatus)
   status?: WatchItemStatus;
 }
-
- 

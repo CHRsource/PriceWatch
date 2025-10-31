@@ -1,9 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Max, Min, ValidateIf, IsNumber } from "class-validator";
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Max,
+  Min,
+  ValidateIf,
+  IsNumber,
+} from "class-validator";
 import { ThresholdMode } from "../../../common/enums";
 
 export class CreateWatchItemDto {
-  @ApiProperty({ description: "URL товара", example: "https://www.ozon.ru/product/123" })
+  @ApiProperty({
+    description: "URL товара",
+    example: "https://www.ozon.ru/product/123",
+  })
   @IsUrl()
   url: string;
 
@@ -21,7 +35,11 @@ export class CreateWatchItemDto {
   @IsNumber({ allowNaN: false, allowInfinity: false })
   threshold_value?: number;
 
-  @ApiPropertyOptional({ description: "Валюта порога (ISO 4217)", example: "RUB", maxLength: 3 })
+  @ApiPropertyOptional({
+    description: "Валюта порога (ISO 4217)",
+    example: "RUB",
+    maxLength: 3,
+  })
   @ValidateIf((o) => o.threshold_mode === ThresholdMode.BELOW)
   @IsString()
   threshold_currency?: string;
@@ -33,12 +51,16 @@ export class CreateWatchItemDto {
   @Max(100)
   threshold_percent?: number;
 
-  @ApiPropertyOptional({ description: "Интервал проверки в минутах", example: 60, default: 60, minimum: 5, maximum: 1440 })
+  @ApiPropertyOptional({
+    description: "Интервал проверки в минутах",
+    example: 60,
+    default: 60,
+    minimum: 5,
+    maximum: 1440,
+  })
   @IsOptional()
   @IsInt()
   @Min(5)
   @Max(1440)
   check_interval_min?: number = 60;
 }
-
- 

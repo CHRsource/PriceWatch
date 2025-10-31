@@ -74,5 +74,3 @@ export class WatchItem {
   @OneToMany(() => Notification, (notification) => notification.watch_item)
   notifications: Notification[];
 }
-
- 

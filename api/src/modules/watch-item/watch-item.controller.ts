@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Request, UseGuards, UnauthorizedException } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { WatchItemService } from "./watch-item.service";
@@ -24,7 +36,15 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Список наблюдений" })
   @Get()
-  async findAll(@Request() req: any, @Query() query: PaginationQueryDto & { domain?: string; status?: string; sort?: string }) {
+  async findAll(
+    @Request() req: any,
+    @Query()
+    query: PaginationQueryDto & {
+      domain?: string;
+      status?: string;
+      sort?: string;
+    },
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.findAll(userId, query);
@@ -40,7 +60,11 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Обновить наблюдение" })
   @Patch(":id")
-  async update(@Request() req: any, @Param("id") id: string, @Body() dto: UpdateWatchItemDto) {
+  async update(
+    @Request() req: any,
+    @Param("id") id: string,
+    @Body() dto: UpdateWatchItemDto,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.update(userId, id, dto);
@@ -65,7 +89,11 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "История цен" })
   @Get(":id/history")
-  async getHistory(@Request() req: any, @Param("id") id: string, @Query() query: PriceHistoryQueryDto) {
+  async getHistory(
+    @Request() req: any,
+    @Param("id") id: string,
+    @Query() query: PriceHistoryQueryDto,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.getHistory(userId, id, query);
@@ -73,7 +101,11 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Снимки страницы" })
   @Get(":id/snapshots")
-  async getSnapshots(@Request() req: any, @Param("id") id: string, @Query() query: PaginationQueryDto) {
+  async getSnapshots(
+    @Request() req: any,
+    @Param("id") id: string,
+    @Query() query: PaginationQueryDto,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.getSnapshots(userId, id, query);
@@ -81,11 +113,13 @@ export class WatchItemController {
 
   @ApiOperation({ summary: "Получить один снимок" })
   @Get(":id/snapshots/:snapshotId")
-  async getSnapshot(@Request() req: any, @Param("id") id: string, @Param("snapshotId") snapshotId: string) {
+  async getSnapshot(
+    @Request() req: any,
+    @Param("id") id: string,
+    @Param("snapshotId") snapshotId: string,
+  ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
     return this.service.getSnapshot(userId, id, snapshotId);
   }
 }
-
- 

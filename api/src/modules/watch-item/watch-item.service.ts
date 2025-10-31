@@ -1,12 +1,25 @@
-import { Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, FindOptionsWhere, Between, MoreThanOrEqual, LessThanOrEqual } from "typeorm";
+import {
+  Repository,
+  FindOptionsWhere,
+  Between,
+  MoreThanOrEqual,
+  LessThanOrEqual,
+} from "typeorm";
 import { WatchItem } from "./entities/watch-item.entity";
 import { PriceHistory } from "./entities/price-history.entity";
 import { Snapshot } from "./entities/snapshot.entity";
 import { CreateWatchItemDto } from "./dto/create-watch-item.dto";
 import { UpdateWatchItemDto } from "./dto/update-watch-item.dto";
-import { PaginationQueryDto, PaginatedResponseDto } from "../../common/dto/pagination.dto";
+import {
+  PaginationQueryDto,
+  PaginatedResponseDto,
+} from "../../common/dto/pagination.dto";
 
 @Injectable()
 export class WatchItemService {
@@ -38,16 +51,23 @@ export class WatchItemService {
 
   async findAll(
     userId: string,
-    query: PaginationQueryDto & { domain?: string; status?: string; type?: string; sort?: string },
+    query: PaginationQueryDto & {
+      domain?: string;
+      status?: string;
+      type?: string;
+      sort?: string;
+    },
   ): Promise<PaginatedResponseDto<WatchItem>> {
-    const where: FindOptionsWhere<WatchItem> = { user_id: userId } as FindOptionsWhere<WatchItem>;
+    const where: FindOptionsWhere<WatchItem> = {
+      user_id: userId,
+    } as FindOptionsWhere<WatchItem>;
     if (query.domain) (where as any).domain = query.domain;
     if (query.status) (where as any).status = query.status as any;
 
     const order: Record<string, "ASC" | "DESC"> = {};
     if (query.sort) {
       const [field, dir] = query.sort.split(":");
-      if (field) order[field] = (dir?.toUpperCase() === "ASC" ? "ASC" : "DESC");
+      if (field) order[field] = dir?.toUpperCase() === "ASC" ? "ASC" : "DESC";
     } else {
       order["created_at"] = "DESC";
     }
@@ -63,12 +83,18 @@ export class WatchItemService {
   }
 
   async findOne(userId: string, id: string): Promise<WatchItem> {
-    const item = await this.watchItemRepository.findOne({ where: { id, user_id: userId } });
+    const item = await this.watchItemRepository.findOne({
+      where: { id, user_id: userId },
+    });
     if (!item) throw new NotFoundException("Watch item not found");
     return item;
   }
 
-  async update(userId: string, id: string, dto: UpdateWatchItemDto): Promise<WatchItem> {
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdateWatchItemDto,
+  ): Promise<WatchItem> {
     const item = await this.findOne(userId, id);
     Object.assign(item, dto);
     return await this.watchItemRepository.save(item);
@@ -87,7 +113,13 @@ export class WatchItemService {
   async getHistory(
     userId: string,
     id: string,
-    query: { offset?: number; limit?: number; from?: Date; to?: Date; sort?: string },
+    query: {
+      offset?: number;
+      limit?: number;
+      from?: Date;
+      to?: Date;
+      sort?: string;
+    },
   ): Promise<PaginatedResponseDto<PriceHistory>> {
     await this.findOne(userId, id);
 
@@ -103,7 +135,7 @@ export class WatchItemService {
     const order: Record<string, "ASC" | "DESC"> = {};
     if (query.sort) {
       const [field, dir] = query.sort.split(":");
-      if (field) order[field] = (dir?.toUpperCase() === "ASC" ? "ASC" : "DESC");
+      if (field) order[field] = dir?.toUpperCase() === "ASC" ? "ASC" : "DESC";
     } else {
       order["checked_at"] = "DESC";
     }
@@ -128,7 +160,7 @@ export class WatchItemService {
     const order: Record<string, "ASC" | "DESC"> = {};
     if (query.sort) {
       const [field, dir] = query.sort.split(":");
-      if (field) order[field] = (dir?.toUpperCase() === "ASC" ? "ASC" : "DESC");
+      if (field) order[field] = dir?.toUpperCase() === "ASC" ? "ASC" : "DESC";
     } else {
       order["created_at"] = "DESC";
     }
@@ -142,12 +174,16 @@ export class WatchItemService {
     return { items, total };
   }
 
-  async getSnapshot(userId: string, id: string, snapshotId: string): Promise<Snapshot> {
+  async getSnapshot(
+    userId: string,
+    id: string,
+    snapshotId: string,
+  ): Promise<Snapshot> {
     await this.findOne(userId, id);
-    const snap = await this.snapshotRepository.findOne({ where: { id: snapshotId, watch_item_id: id } });
+    const snap = await this.snapshotRepository.findOne({
+      where: { id: snapshotId, watch_item_id: id },
+    });
     if (!snap) throw new NotFoundException("Snapshot not found");
     return snap;
   }
 }
-
- 

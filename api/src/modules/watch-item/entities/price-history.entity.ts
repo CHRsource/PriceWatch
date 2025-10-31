@@ -40,5 +40,3 @@ export class PriceHistory {
   @JoinColumn({ name: "watch_item_id" })
   watch_item: WatchItem;
 }
-
- 
