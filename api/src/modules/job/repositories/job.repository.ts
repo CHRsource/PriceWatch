@@ -1,13 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { Job } from '../entities';
+import { Injectable } from "@nestjs/common";
+import { Job } from "../entities";
 
 const MOCK_JOBS: Job[] = [
   {
-    id: 'job_1',
-    type: 'check',
-    status: 'running',
-    domain: 'shop.example',
-    watch_item_id: 'wi_001',
+    id: "job_1",
+    type: "check",
+    status: "running",
+    domain: "shop.example",
+    watch_item_id: "wi_001",
     attempt: 1,
     created_at: new Date().toISOString(),
     started_at: new Date().toISOString(),
@@ -15,23 +15,23 @@ const MOCK_JOBS: Job[] = [
     errorMessage: null,
   },
   {
-    id: 'job_2',
-    type: 'notify',
-    status: 'failed',
-    domain: 'store.example',
-    watch_item_id: 'wi_002',
+    id: "job_2",
+    type: "notify",
+    status: "failed",
+    domain: "store.example",
+    watch_item_id: "wi_002",
     attempt: 3,
     created_at: new Date().toISOString(),
     started_at: new Date().toISOString(),
     duration_ms: 1200,
-    errorMessage: 'Timeout while sending notification',
+    errorMessage: "Timeout while sending notification",
   },
   {
-    id: 'job_3',
-    type: 'housekeeping',
-    status: 'done',
-    domain: 'shop.example',
-    watch_item_id: 'wi_003',
+    id: "job_3",
+    type: "housekeeping",
+    status: "done",
+    domain: "shop.example",
+    watch_item_id: "wi_003",
     attempt: 1,
     created_at: new Date().toISOString(),
     started_at: new Date().toISOString(),
@@ -46,10 +46,15 @@ export class JobRepository {
 
   findAll(filters: Partial<Job> = {}): { jobs: Job[]; total: number } {
     let results = [...this.jobs];
-    if (filters.status) results = results.filter((j) => j.status === filters.status);
-    if (filters.domain) results = results.filter((j) => j.domain === filters.domain);
+    if (filters.status)
+      results = results.filter((j) => j.status === filters.status);
+    if (filters.domain)
+      results = results.filter((j) => j.domain === filters.domain);
     if (filters.type) results = results.filter((j) => j.type === filters.type);
-    if (filters.watch_item_id) results = results.filter((j) => j.watch_item_id === filters.watch_item_id);
+    if (filters.watch_item_id)
+      results = results.filter(
+        (j) => j.watch_item_id === filters.watch_item_id,
+      );
     return { jobs: results, total: results.length };
   }
 

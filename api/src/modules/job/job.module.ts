@@ -1,7 +1,7 @@
-import { Module, OnModuleInit } from '@nestjs/common';
-import { JobController } from './job.controller';
-import { JobService } from './job.service';
-import { JobRepository } from './repositories';
+import { Module, OnModuleInit } from "@nestjs/common";
+import { JobController } from "./job.controller";
+import { JobService } from "./job.service";
+import { JobRepository } from "./repositories";
 
 @Module({
   controllers: [JobController],
@@ -13,6 +13,6 @@ export class JobModule implements OnModuleInit {
 
   onModuleInit() {
     this.jobRepository.seedDefault();
-    console.log('[JobModule] Seeded default mock jobs ✅');
+    console.log("[JobModule] Seeded default mock jobs ✅");
   }
 }

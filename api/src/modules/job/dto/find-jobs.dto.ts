@@ -1,12 +1,12 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsIn, IsString, IsInt, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { ApiPropertyOptional } from "@nestjs/swagger";
+import { IsOptional, IsIn, IsString, IsInt, Min } from "class-validator";
+import { Type } from "class-transformer";
 
 export class FindJobsDto {
-  @ApiPropertyOptional({ enum: ['pending','running','failed','done'] })
+  @ApiPropertyOptional({ enum: ["pending", "running", "failed", "done"] })
   @IsOptional()
-  @IsIn(['pending','running','failed','done'])
-  status?: 'pending'|'running'|'failed'|'done';
+  @IsIn(["pending", "running", "failed", "done"])
+  status?: "pending" | "running" | "failed" | "done";
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -19,10 +19,10 @@ export class FindJobsDto {
   @IsString()
   watch_item_id?: string;
 
-  @ApiPropertyOptional({ enum: ['check','notify','housekeeping'] })
+  @ApiPropertyOptional({ enum: ["check", "notify", "housekeeping"] })
   @IsOptional()
-  @IsIn(['check','notify','housekeeping'])
-  type?: 'check'|'notify'|'housekeeping';
+  @IsIn(["check", "notify", "housekeeping"])
+  type?: "check" | "notify" | "housekeeping";
 
   @ApiPropertyOptional()
   @IsOptional()
