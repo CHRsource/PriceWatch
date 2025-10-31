@@ -9,6 +9,8 @@ import {
   Min,
   ValidateIf,
   IsNumber,
+  Length,
+  Matches,
 } from "class-validator";
 import { ThresholdMode, WatchItemStatus } from "../../../common/enums";
 
@@ -30,12 +32,15 @@ export class UpdateWatchItemDto {
 
   @ApiPropertyOptional({ description: "Пороговая цена" })
   @ValidateIf((o) => o.threshold_mode === ThresholdMode.BELOW)
-  @IsNumber()
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
   threshold_value?: number;
 
   @ApiPropertyOptional({ description: "Валюта порога (ISO 4217)" })
   @ValidateIf((o) => o.threshold_mode === ThresholdMode.BELOW)
   @IsString()
+  @Length(3, 3, { message: "Currency must be exactly 3 characters" })
+  @Matches(/^[A-Z]{3}$/, { message: "Currency must be 3 uppercase letters" })
   threshold_currency?: string;
 
   @ApiPropertyOptional({ description: "Порог изменения в %" })

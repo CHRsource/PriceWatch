@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  BadRequestException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
@@ -20,6 +21,7 @@ import {
   PaginationQueryDto,
   PaginatedResponseDto,
 } from "../../common/dto/pagination.dto";
+import { QueryFailedError } from "typeorm";
 
 @Injectable()
 export class WatchItemService {
@@ -83,11 +85,21 @@ export class WatchItemService {
   }
 
   async findOne(userId: string, id: string): Promise<WatchItem> {
-    const item = await this.watchItemRepository.findOne({
-      where: { id, user_id: userId },
-    });
-    if (!item) throw new NotFoundException("Watch item not found");
-    return item;
+    try {
+      const item = await this.watchItemRepository.findOne({
+        where: { id, user_id: userId },
+      });
+      if (!item) throw new NotFoundException("Watch item not found");
+      return item;
+    } catch (error) {
+      // Дополнительная защита на случай, если пайп не сработает
+      if (error instanceof QueryFailedError) {
+        if (error.message.includes("invalid input syntax for type uuid")) {
+          throw new BadRequestException("Invalid UUID format");
+        }
+      }
+      throw error;
+    }
   }
 
   async update(
@@ -95,9 +107,30 @@ export class WatchItemService {
     id: string,
     dto: UpdateWatchItemDto,
   ): Promise<WatchItem> {
-    const item = await this.findOne(userId, id);
-    Object.assign(item, dto);
-    return await this.watchItemRepository.save(item);
+    try {
+      const item = await this.findOne(userId, id);
+
+      // Нормализуем валюту к верхнему регистру
+      if (dto.threshold_currency) {
+        dto.threshold_currency = dto.threshold_currency.toUpperCase();
+      }
+
+      Object.assign(item, dto);
+      return await this.watchItemRepository.save(item);
+    } catch (error) {
+      if (error instanceof QueryFailedError) {
+        // Обрабатываем ошибки базы данных
+        if (error.message.includes("value too long for type character(3)")) {
+          throw new BadRequestException(
+            "Currency must be exactly 3 characters",
+          );
+        }
+        if (error.message.includes("invalid input syntax for type")) {
+          throw new BadRequestException("Invalid data format");
+        }
+      }
+      throw error;
+    }
   }
 
   async remove(userId: string, id: string): Promise<void> {

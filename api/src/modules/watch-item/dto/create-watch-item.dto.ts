@@ -10,6 +10,8 @@ import {
   Min,
   ValidateIf,
   IsNumber,
+  Length,
+  Matches,
 } from "class-validator";
 import { ThresholdMode } from "../../../common/enums";
 
@@ -33,6 +35,7 @@ export class CreateWatchItemDto {
   @ApiPropertyOptional({ description: "Пороговая цена", example: 9999.99 })
   @ValidateIf((o) => o.threshold_mode === ThresholdMode.BELOW)
   @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
   threshold_value?: number;
 
   @ApiPropertyOptional({
@@ -42,6 +45,10 @@ export class CreateWatchItemDto {
   })
   @ValidateIf((o) => o.threshold_mode === ThresholdMode.BELOW)
   @IsString()
+  @Length(3, 3, { message: "Валюта должна содержать 3 символа" })
+  @Matches(/^[A-Z]{3}$/, {
+    message: "Валюта должна содержать 3 заглавных буквы",
+  })
   threshold_currency?: string;
 
   @ApiPropertyOptional({ description: "Порог изменения в %", example: 10 })

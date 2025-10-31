@@ -10,7 +10,6 @@ import {
   Request,
   UseGuards,
   UnauthorizedException,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
@@ -19,6 +18,7 @@ import { CreateWatchItemDto } from "./dto/create-watch-item.dto";
 import { UpdateWatchItemDto } from "./dto/update-watch-item.dto";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
 import { PriceHistoryQueryDto } from "./dto/price-history-query.dto";
+import { UUIDValidationPipe } from "../../common/pipes/uuid-validation.pipe";
 
 @ApiTags("Watch Items")
 @ApiBearerAuth("JWT-auth")
@@ -55,7 +55,7 @@ export class WatchItemController {
   @Get(":id")
   async findOne(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
@@ -66,7 +66,7 @@ export class WatchItemController {
   @Patch(":id")
   async update(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
     @Body() dto: UpdateWatchItemDto,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
@@ -78,7 +78,7 @@ export class WatchItemController {
   @Delete(":id")
   async remove(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
@@ -90,7 +90,7 @@ export class WatchItemController {
   @Post(":id/check")
   async manualCheck(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
@@ -101,7 +101,7 @@ export class WatchItemController {
   @Get(":id/history")
   async getHistory(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
     @Query() query: PriceHistoryQueryDto,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
@@ -113,7 +113,7 @@ export class WatchItemController {
   @Get(":id/snapshots")
   async getSnapshots(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
     @Query() query: PaginationQueryDto,
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
@@ -125,8 +125,8 @@ export class WatchItemController {
   @Get(":id/snapshots/:snapshotId")
   async getSnapshot(
     @Request() req: any,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
-    @Param("snapshotId") snapshotId: string,
+    @Param("id", UUIDValidationPipe) id: string, // Используем кастомный пайп
+    @Param("snapshotId", UUIDValidationPipe) snapshotId: string, // Используем кастомный пайп
   ) {
     const userId = req.user?.userId || req.user?.id || req.user?.sub;
     if (!userId) throw new UnauthorizedException();
