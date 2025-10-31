@@ -2,9 +2,13 @@ import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
+import { ValidationExceptionFilter } from "./modules/watch-item/validation-exception.filter";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Validation exception filter
+  app.useGlobalFilters(new ValidationExceptionFilter());
 
   // Global prefix
   app.setGlobalPrefix("api/v1");
