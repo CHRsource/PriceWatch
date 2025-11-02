@@ -1,7 +1,18 @@
-import { Module } from "@nestjs/common";
+import { Module, OnModuleInit } from "@nestjs/common";
+import { JobController } from "./job.controller";
+import { JobService } from "./job.service";
+import { JobRepository } from "./repositories";
 
 @Module({
-  // TODO: Реализовать модуль заданий
-  // См. api/TASK.md - Приоритет 7
+  controllers: [JobController],
+  providers: [JobService, JobRepository],
+  exports: [JobService],
 })
-export class JobModule {}
+export class JobModule implements OnModuleInit {
+  constructor(private readonly jobRepository: JobRepository) {}
+
+  onModuleInit() {
+    this.jobRepository.seedDefault();
+    console.log("[JobModule] Seeded default mock jobs ✅");
+  }
+}
