@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { AdminRepository } from './repositories';
-import { Domain } from './entities';
-import { UpdateSourceDto } from './dto';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { AdminRepository } from "./repositories";
+import { Domain } from "./entities";
+import { UpdateSourceDto } from "./dto";
 
 @Injectable()
 export class AdminService {
@@ -13,10 +13,16 @@ export class AdminService {
     return { domains };
   }
 
-  async disableDomain(domain: string, actor = 'system') {
-    const updated = await this.repo.updateDomain(domain, { status: 'disabled' } as Partial<Domain>);
+  async disableDomain(domain: string, actor = "system") {
+    const updated = await this.repo.updateDomain(domain, {
+      status: "disabled",
+    } as Partial<Domain>);
     if (!updated) throw new NotFoundException(`Domain ${domain} not found`);
-    await this.repo.addAudit({ actor, action: `disabled domain ${domain}`, meta: { domain } });
+    await this.repo.addAudit({
+      actor,
+      action: `disabled domain ${domain}`,
+      meta: { domain },
+    });
   }
 
   async getQueues() {
@@ -24,12 +30,18 @@ export class AdminService {
     return { queues };
   }
 
-  async updateSource(domain: string, dto: UpdateSourceDto, actor = 'system') {
+  async updateSource(domain: string, dto: UpdateSourceDto, actor = "system") {
     const d = await this.repo.findByDomain(domain);
     if (!d) throw new NotFoundException(`Domain ${domain} not found`);
     // demo: store selectors in last_error (in real app — separate table)
-    const updated = await this.repo.updateDomain(domain, { last_error: `selectors:${JSON.stringify(dto)}` } as Partial<Domain>);
-    await this.repo.addAudit({ actor, action: `update_source ${domain}`, meta: dto });
+    const updated = await this.repo.updateDomain(domain, {
+      last_error: `selectors:${JSON.stringify(dto)}`,
+    } as Partial<Domain>);
+    await this.repo.addAudit({
+      actor,
+      action: `update_source ${domain}`,
+      meta: dto,
+    });
     return updated;
   }
 

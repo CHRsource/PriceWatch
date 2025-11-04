@@ -1,2 +1,2 @@
-export * from './domain.entity';
-export * from './audit.entity';
+export * from "./domain.entity";
+export * from "./audit.entity";

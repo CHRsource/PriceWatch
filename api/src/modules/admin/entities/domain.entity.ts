@@ -1,20 +1,30 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
 
-@Entity('domains')
+@Entity("domains")
 export class Domain {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn("uuid")
   id!: string;
 
   @Column({ unique: true })
   domain!: string;
 
-  @Column({ type: 'enum', enum: ['ok','throttled','disabled'], default: 'ok' })
-  status!: 'ok' | 'throttled' | 'disabled';
+  @Column({
+    type: "enum",
+    enum: ["ok", "throttled", "disabled"],
+    default: "ok",
+  })
+  status!: "ok" | "throttled" | "disabled";
 
-  @Column({ type: 'float', default: 0 })
+  @Column({ type: "float", default: 0 })
   error_rate_1h!: number;
 
-  @Column({ type: 'int', default: 0 })
+  @Column({ type: "int", default: 0 })
   avg_latency_ms!: number;
 
   @Column({ nullable: true })

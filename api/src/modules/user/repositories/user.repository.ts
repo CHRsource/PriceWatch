@@ -1,8 +1,8 @@
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { User } from '../entities/user.entity';
-import * as bcrypt from 'bcryptjs';
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { User } from "../entities/user.entity";
+import * as bcrypt from "bcryptjs";
 
 @Injectable()
 export class UserRepository {
@@ -11,12 +11,12 @@ export class UserRepository {
   ) {}
 
   async seedDefault() {
-    const email = process.env.ADMIN_EMAIL || 'admin@example.com';
-    const defaultPassword = process.env.ADMIN_PASSWORD || 'admin123';
-  
+    const email = process.env.ADMIN_EMAIL || "admin@example.com";
+    const defaultPassword = process.env.ADMIN_PASSWORD || "admin123";
+
     // ищем пользователя по email
     let admin = await this.repo.findOne({ where: { email } });
-  
+
     if (!admin) {
       // если пользователя нет — создаём нового
       const password_hash = await bcrypt.hash(defaultPassword, 10);
@@ -25,32 +25,35 @@ export class UserRepository {
         password_hash,
         is_admin: true,
         is_active: true,
-        timezone: 'Europe/Moscow',
-        name: 'Admin',
+        timezone: "Europe/Moscow",
+        name: "Admin",
       });
       await this.repo.save(admin);
-      console.log(`[UserRepository] Admin created: ${email} / ${defaultPassword}`);
+      console.log(
+        `[UserRepository] Admin created: ${email} / ${defaultPassword}`,
+      );
     } else {
       // если пользователь есть, проверяем флаги
       let updated = false;
-  
+
       if (!admin.is_admin) {
         admin.is_admin = true;
         updated = true;
       }
-  
+
       if (!admin.is_active) {
         admin.is_active = true;
         updated = true;
       }
-  
+
       if (updated) {
         await this.repo.save(admin);
         console.log(`[UserRepository] Admin updated to admin: ${email}`);
       } else {
-        console.log(`[UserRepository] Admin already exists and is correct: ${email}`);
+        console.log(
+          `[UserRepository] Admin already exists and is correct: ${email}`,
+        );
       }
     }
   }
-  
 }
