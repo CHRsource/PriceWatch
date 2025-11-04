@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { HealthRepository } from './repositories';
-import { HealthResponseDto, ReadinessResponseDto } from './dto';
-import * as client from 'prom-client';
+import { Injectable } from "@nestjs/common";
+import { HealthRepository } from "./repositories";
+import { HealthResponseDto, ReadinessResponseDto } from "./dto";
+import * as client from "prom-client";
 
 @Injectable()
 export class HealthService {
@@ -14,7 +14,7 @@ export class HealthService {
 
   getHealthStatus(): HealthResponseDto {
     return {
-      status: 'ok',
+      status: "ok",
       timestamp: new Date().toISOString(),
     };
   }
@@ -25,7 +25,7 @@ export class HealthService {
       this.healthRepository.checkRedis(),
     ]);
 
-    const overallStatus = dbStatus && redisStatus ? 'ok' : 'error';
+    const overallStatus = dbStatus && redisStatus ? "ok" : "error";
 
     return {
       status: overallStatus,

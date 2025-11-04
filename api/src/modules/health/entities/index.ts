@@ -1,1 +1,1 @@
-export * from './health-status.entity';
+export * from "./health-status.entity";
