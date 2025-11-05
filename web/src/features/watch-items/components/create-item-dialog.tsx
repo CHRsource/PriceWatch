@@ -1,5 +1,5 @@
 import { IconPlus } from "@tabler/icons-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -16,7 +16,11 @@ import { useCreateWatchItem } from "../hooks/use-watch-items"
 import type { WatchItemFormData } from "./watch-item-form"
 import { WatchItemForm } from "./watch-item-form"
 
-export function CreateItemDialog() {
+type CreateItemDialogProps = {
+  trigger?: ReactNode
+}
+
+export function CreateItemDialog({ trigger }: CreateItemDialogProps) {
   const [open, setOpen] = useState(false)
   const createMutation = useCreateWatchItem()
 
@@ -51,10 +55,12 @@ export function CreateItemDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <IconPlus className="size-4" />
-          Добавить товар
-        </Button>
+        {trigger ?? (
+          <Button>
+            <IconPlus className="size-4" />
+            Добавить товар
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
