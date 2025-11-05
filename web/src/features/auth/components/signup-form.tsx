@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { usePageTitle } from "@/hooks/use-page-title"
 import { authAPI } from "@/lib/api"
 import { handleApiError } from "@/lib/error-handler"
 import { getBrowserTimezone, RUSSIAN_TIMEZONES } from "@/lib/timezone"
@@ -39,6 +40,8 @@ const signupSchema = z
 type SignupFormData = z.infer<typeof signupSchema>
 
 export function SignupForm({ className, ...props }: React.ComponentProps<"div">) {
+  usePageTitle("Регистрация")
+
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)

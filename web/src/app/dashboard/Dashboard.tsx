@@ -6,9 +6,12 @@ import { ErrorState } from "@/components/feedback/error-state"
 import { TableSkeleton } from "@/components/feedback/table-skeleton"
 import { SectionCards } from "@/components/section-cards"
 import { CreateItemDialog, useWatchItems, WatchItemsTable } from "@/features/watch-items"
+import { usePageTitle } from "@/hooks/use-page-title"
 import { healthAPI } from "@/lib/api"
 
 export default function Dashboard() {
+  usePageTitle("Мои наблюдения")
+
   // Используем реальный API через TanStack Query
   const { data, isLoading, isError, error, refetch } = useWatchItems()
 

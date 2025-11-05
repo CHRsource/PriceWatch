@@ -17,6 +17,7 @@ const Dashboard = lazy(() => import("@/app/dashboard/Dashboard"))
 const ForgotPasswordPage = lazy(() => import("@/app/forgot-password"))
 const NotificationsPage = lazy(() => import("@/app/notifications/Notifications"))
 const PriceHistoryPage = lazy(() => import("@/app/price-history/PriceHistory"))
+const SettingsPage = lazy(() => import("@/app/settings"))
 const AppLayout = lazy(() => import("@/app/AppLayout"))
 
 function AuthLayout({ children }: { children: ReactNode }) {
@@ -67,6 +68,7 @@ function App() {
                   <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
                   <Route path={ROUTES.NOTIFICATIONS} element={<NotificationsPage />} />
                   <Route path={ROUTES.PRICE_HISTORY} element={<PriceHistoryPage />} />
+                  <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
                 </Route>
               </Routes>
             </Suspense>

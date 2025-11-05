@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/AuthContext"
+import { usePageTitle } from "@/hooks/use-page-title"
 import { authAPI } from "@/lib/api"
 import { handleApiError } from "@/lib/error-handler"
 import { cn } from "@/lib/utils"
@@ -24,6 +25,8 @@ interface LoginFormData {
 }
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+  usePageTitle("Вход")
+
   const navigate = useNavigate()
   const { login } = useAuth()
   const [isLoading, setIsLoading] = useState(false)

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { usePageTitle } from "@/hooks/use-page-title"
 
 // Временный скелетон для одного уведомления
 function NotificationSkeleton() {
@@ -26,6 +27,8 @@ function NotificationSkeleton() {
 }
 
 export default function Notifications() {
+  usePageTitle("Уведомления")
+
   // TODO: Подключить реальный API для получения уведомлений
   const isLoading = true
 

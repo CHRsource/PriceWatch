@@ -5,12 +5,15 @@ import { Link } from "react-router-dom"
 import { ModeToggle } from "@/components/mode-toggle"
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form"
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
+import { usePageTitle } from "@/hooks/use-page-title"
 import { authAPI } from "@/lib/api"
 import { handleApiError, toastHelpers } from "@/lib/error-handler"
 
 type Step = "request" | "reset" | "success"
 
 export default function ForgotPasswordPage() {
+  usePageTitle("Восстановление пароля")
+
   const [step, setStep] = useState<Step>("request")
   const [email, setEmail] = useState("")
 

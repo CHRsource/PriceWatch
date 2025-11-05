@@ -1,6 +1,7 @@
-import { IconDotsVertical, IconLogout, IconSettings, IconUserCircle } from "@tabler/icons-react"
+import { IconDotsVertical, IconLogout, IconSettings } from "@tabler/icons-react"
 import { useNavigate } from "react-router-dom"
 
+import { ROUTES } from "@/app/routes"
 import { ModeToggle } from "@/components/mode-toggle"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
@@ -36,6 +37,10 @@ export function NavUser({
   const handleLogout = () => {
     logout()
     navigate("/login")
+  }
+
+  const handleSettingsClick = () => {
+    navigate(ROUTES.SETTINGS)
   }
 
   return (
@@ -79,11 +84,7 @@ export function NavUser({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <IconUserCircle />
-                Профиль
-              </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={handleSettingsClick}>
                 <IconSettings />
                 Настройки
               </DropdownMenuItem>

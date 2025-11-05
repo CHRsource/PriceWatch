@@ -11,6 +11,7 @@ export const ROUTES = {
   DASHBOARD: "/dashboard",
   NOTIFICATIONS: "/notifications",
   PRICE_HISTORY: "/price-history",
+  SETTINGS: "/settings",
 } as const
 
 export type RouteKey = keyof typeof ROUTES

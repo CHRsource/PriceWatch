@@ -1,7 +1,10 @@
 import { ErrorState, TableSkeleton } from "@/components/feedback"
 import { useWatchItems, WatchItemsCards } from "@/features/watch-items"
+import { usePageTitle } from "@/hooks/use-page-title"
 
 export default function PriceHistory() {
+  usePageTitle("История цен")
+
   const { data, isLoading, isError, error, refetch } = useWatchItems()
 
   return (
