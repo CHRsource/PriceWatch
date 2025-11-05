@@ -13,6 +13,9 @@ import {
   NotificationStatus,
 } from "./entities";
 import { UpdatePreferencesDto } from "./dto";
+import { EmailService } from "./services/email.service";
+import { TelegramService } from "./services/telegram.service";
+import { User } from "../user/entities/user.entity";
 
 @Injectable()
 export class NotificationService {
@@ -23,6 +26,10 @@ export class NotificationService {
     private readonly notificationRepository: Repository<Notification>,
     @InjectRepository(NotificationPreferences)
     private readonly preferencesRepository: Repository<NotificationPreferences>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+    private readonly emailService: EmailService,
+    private readonly telegramService: TelegramService,
   ) {}
 
   async findAll(
@@ -161,11 +168,21 @@ export class NotificationService {
       throw new NotFoundException("Notification preferences not found");
     }
 
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
     const enabledChannels: NotificationChannel[] = [];
+    const sentChannels: NotificationChannel[] = [];
+
     if (preferences.channels.email) {
       enabledChannels.push(NotificationChannel.EMAIL);
     }
-    if (preferences.channels.telegram) {
+    if (preferences.channels.telegram && preferences.telegram_chat_id) {
       enabledChannels.push(NotificationChannel.TELEGRAM);
     }
 
@@ -173,32 +190,74 @@ export class NotificationService {
       throw new BadRequestException("No notification channels enabled");
     }
 
-    // Create test notifications for each enabled channel
+    // Send test notifications for each enabled channel
     for (const channel of enabledChannels) {
-      const notification = this.notificationRepository.create({
-        user_id: userId,
-        channel,
-        status: NotificationStatus.PENDING,
-        subject: "Test Notification",
-        body: "This is a test notification from PriceWatch",
-        payload: {
-          title: "Test",
-        },
-      });
+      try {
+        if (channel === NotificationChannel.EMAIL) {
+          await this.emailService.sendTestNotification(user.email);
+          sentChannels.push(channel);
+        } else if (
+          channel === NotificationChannel.TELEGRAM &&
+          preferences.telegram_chat_id
+        ) {
+          await this.telegramService.sendTestNotification(
+            preferences.telegram_chat_id,
+          );
+          sentChannels.push(channel);
+        }
 
-      await this.notificationRepository.save(notification);
-      this.logger.log(
-        `Test notification created for user ${userId} via ${channel}`,
-      );
+        // Save notification record
+        const notification = this.notificationRepository.create({
+          user_id: userId,
+          channel,
+          status: NotificationStatus.SENT,
+          subject: "Test Notification",
+          body: "This is a test notification from PriceWatch",
+          payload: {
+            title: "Test",
+          },
+          sent_at: new Date(),
+        });
+
+        await this.notificationRepository.save(notification);
+        this.logger.log(
+          `Test notification sent to user ${userId} via ${channel}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Failed to send test notification via ${channel}:`,
+          error,
+        );
+
+        // Save failed notification record
+        const notification = this.notificationRepository.create({
+          user_id: userId,
+          channel,
+          status: NotificationStatus.FAILED,
+          subject: "Test Notification",
+          body: "This is a test notification from PriceWatch",
+          error_text: error.message,
+        });
+
+        await this.notificationRepository.save(notification);
+      }
     }
 
     return {
-      message: "Test notifications queued",
-      channels: enabledChannels,
+      message: "Test notifications sent",
+      channels: sentChannels,
     };
   }
 
   async verifyEmail(userId: string, _email: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
     let preferences = await this.preferencesRepository.findOne({
       where: { user_id: userId },
     });
@@ -219,10 +278,19 @@ export class NotificationService {
 
     await this.preferencesRepository.save(preferences);
 
-    // TODO: Send email with verification code
-    this.logger.log(
-      `Email verification code generated for user ${userId}: ${code}`,
-    );
+    // Send email with verification code
+    try {
+      await this.emailService.sendVerificationCode(user.email, code);
+      this.logger.log(
+        `Email verification code sent to user ${userId}: ${user.email}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send verification email to ${user.email}:`,
+        error,
+      );
+      throw new BadRequestException("Failed to send verification email");
+    }
 
     return {
       message: "Verification code sent to email",
