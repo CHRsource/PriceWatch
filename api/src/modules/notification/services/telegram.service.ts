@@ -79,7 +79,10 @@ export class TelegramService {
     await this.sendMessage(chatId, message);
   }
 
-  async sendVerificationLink(chatId: string, verificationUrl: string): Promise<void> {
+  async sendVerificationLink(
+    chatId: string,
+    verificationUrl: string,
+  ): Promise<void> {
     const message = `
 🔐 <b>Подтверждение Telegram</b>
 
