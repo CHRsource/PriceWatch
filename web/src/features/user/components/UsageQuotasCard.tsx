@@ -1,6 +1,6 @@
 import { Eye, MousePointerClick } from "lucide-react"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 
 export interface UsageQuotasCardProps {
   quotas: {
