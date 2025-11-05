@@ -10,34 +10,34 @@
 
 ### Аутентификация
 
-* Схема: **JWT** в заголовке `Authorization: Bearer <токен>`.
-* Получение/обновление токена — см. блок **Аутентификация**.
+- Схема: **JWT** в заголовке `Authorization: Bearer <токен>`.
+- Получение/обновление токена — см. блок **Аутентификация**.
 
 ### Идемпотентность
 
-* Для всех **изменяющих** запросов (POST/PATCH/DELETE) рекомендуется заголовок:
+- Для всех **изменяющих** запросов (POST/PATCH/DELETE) рекомендуется заголовок:
 
-  * `Idempotency-Key: <уникальный UUID>`
+  - `Idempotency-Key: <уникальный UUID>`
     Повторный запрос с тем же ключом возвращает тот же результат.
 
 ### Пагинация, сортировка, фильтры
 
-* Параметры: `limit` (по умолчанию 20, максимум 100), `offset` (смещение).
-* `sort=field:asc|desc` (можно несколько через запятую).
-* Фильтры зависят от ресурса (см. ниже).
+- Параметры: `limit` (по умолчанию 20, максимум 100), `offset` (смещение).
+- `sort=field:asc|desc` (можно несколько через запятую).
+- Фильтры зависят от ресурса (см. ниже).
 
 ### Лимиты запросов
 
-* При превышении — `429 Too Many Requests`.
-* В ответах могут присутствовать заголовки:
+- При превышении — `429 Too Many Requests`.
+- В ответах могут присутствовать заголовки:
 
-  * `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
+  - `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
 
 ### Идентификаторы и время
 
-* Идентификаторы — строковые, стабильные.
-* Время в API — **UTC ISO-8601** (`2025-10-04T11:00:00Z`). Отображение на фронте — по часовому поясу пользователя.
-* Часовые пояса пользователей — формат **IANA** (например: `Europe/Moscow`, `Asia/Vladivostok`). На фронтенде отображаются в формате МСК±N для удобства российских пользователей.
+- Идентификаторы — строковые, стабильные.
+- Время в API — **UTC ISO-8601** (`2025-10-04T11:00:00Z`). Отображение на фронте — по часовому поясу пользователя.
+- Часовые пояса пользователей — формат **IANA** (например: `Europe/Moscow`, `Asia/Vladivostok`). На фронтенде отображаются в формате МСК±N для удобства российских пользователей.
 
 ### Ответ об ошибке (единый формат)
 
@@ -46,7 +46,7 @@
   "error": {
     "code": "bad_request",
     "message": "Неверный формат порога",
-    "details": {"field": "threshold.value"}
+    "details": { "field": "threshold.value" }
   }
 }
 ```
@@ -55,7 +55,7 @@
 
 ### Заголовки трассировки
 
-* Ответы могут содержать `X-Request-Id` — используйте при обращении в поддержку/логах.
+- Ответы могут содержать `X-Request-Id` — используйте при обращении в поддержку/логах.
 
 ---
 
@@ -77,17 +77,17 @@
 
 **Примеры значений `timezone` (формат IANA):**
 
-* `Europe/Kaliningrad` — Калининград (UTC+2)
-* `Europe/Moscow` — Москва (UTC+3), значение по умолчанию
-* `Europe/Samara` — Самара (UTC+4)
-* `Asia/Yekaterinburg` — Екатеринбург (UTC+5)
-* `Asia/Omsk` — Омск (UTC+6)
-* `Asia/Krasnoyarsk` — Красноярск (UTC+7)
-* `Asia/Irkutsk` — Иркутск (UTC+8)
-* `Asia/Yakutsk` — Якутск (UTC+9)
-* `Asia/Vladivostok` — Владивосток (UTC+10)
-* `Asia/Magadan` — Магадан (UTC+11)
-* `Asia/Kamchatka` — Камчатка (UTC+12)
+- `Europe/Kaliningrad` — Калининград (UTC+2)
+- `Europe/Moscow` — Москва (UTC+3), значение по умолчанию
+- `Europe/Samara` — Самара (UTC+4)
+- `Asia/Yekaterinburg` — Екатеринбург (UTC+5)
+- `Asia/Omsk` — Омск (UTC+6)
+- `Asia/Krasnoyarsk` — Красноярск (UTC+7)
+- `Asia/Irkutsk` — Иркутск (UTC+8)
+- `Asia/Yakutsk` — Якутск (UTC+9)
+- `Asia/Vladivostok` — Владивосток (UTC+10)
+- `Asia/Magadan` — Магадан (UTC+11)
+- `Asia/Kamchatka` — Камчатка (UTC+12)
 
 Ответ `201`:
 
@@ -164,7 +164,7 @@
 
 ### DELETE `/me`
 
-Полное удаление учётной записи (право на забвение). Ответ `202`.
+Полное удаление учётной записи (мягкое удаление). Ответ `204`.
 
 ---
 
@@ -172,39 +172,56 @@
 
 Ресурс для отслеживания цены или наличия по ссылке.
 
-### Модель `WatchItem` (схема ответа, укр.)
+### Модель `WatchItem` (схема ответа)
 
 ```json
 {
   "id": "wi_123",
   "url": "https://shop.example/product/123",
   "domain": "shop.example",
-  "type": "price",                 // price | availability
-  "threshold": {
-    "mode": "below",               // below | change_pct | in_stock
-    "value": 27990,                // для price/below
-    "currency": "RUB",             // исходная валюта порога
-    "percent": 5                   // для change_pct (относительное изменение)
-  },
-  "check_every_minutes": 180       // как часто парсить страницу и проверять цену
-  "save_snapshots": true,
-  "status": "active",              // active | paused
-  "tags": ["xiaomi","phone"],
+  "threshold_mode": "below", // below | change_pct | in_stock
+  "threshold_value": 27990, // для режима below
+  "threshold_currency": "RUB", // валюта порога (ISO 4217)
+  "threshold_percent": 5, // для режима change_pct
+  "check_interval_min": 180, // интервал проверки в минутах
+  "status": "active", // active | paused
   "created_at": "2025-09-30T12:00:00Z",
   "updated_at": "2025-10-01T08:00:00Z",
   "last_checked_at": "2025-10-01T08:00:00Z"
 }
 ```
 
+**Примечание:** В MVP не реализованы поля `tags` и `save_snapshots`. Снимки сохраняются автоматически при каждой проверке.
+
 ### GET `/watch-items`
 
 Параметры:
-`limit, offset, sort=created_at:desc`, фильтры: `domain`, `type`, `status`.
+
+- `limit` — количество записей (по умолчанию 20, максимум 100)
+- `offset` — смещение (по умолчанию 0)
+- `sort` — сортировка (например, `created_at:desc`)
 
 Ответ `200`:
 
 ```json
-{ "items": [ { "id": "wi_123", "...": "..." } ], "total": 37 }
+{
+  "items": [
+    {
+      "id": "wi_123",
+      "url": "https://ozon.ru/product/123",
+      "domain": "ozon.ru",
+      "threshold_mode": "below",
+      "threshold_value": 27990,
+      "threshold_currency": "RUB",
+      "check_interval_min": 180,
+      "status": "active",
+      "created_at": "2025-09-30T12:00:00Z",
+      "updated_at": "2025-10-01T08:00:00Z",
+      "last_checked_at": "2025-10-01T08:00:00Z"
+    }
+  ],
+  "total": 37
+}
 ```
 
 ### POST `/watch-items`
@@ -215,17 +232,29 @@
 
 ```json
 {
-  "url": "https://shop.example/product/123",
-  "type": "price",
-  "threshold": { "mode": "below", "value": 27990, "currency": "RUB" },
-  "check_every_minutes": 180,
-  "save_snapshots": true,
-  "tags": ["xiaomi","phone"],
-  "notes": "Цель 27 990 ₽"
+  "url": "https://www.ozon.ru/product/123",
+  "domain": "ozon.ru",
+  "threshold_mode": "below",
+  "threshold_value": 27990,
+  "threshold_currency": "RUB",
+  "check_interval_min": 180
 }
 ```
 
-Заголовок: `Idempotency-Key: <uuid>`
+**Обязательные поля:**
+
+- `url` — URL товара
+- `domain` — домен (должен быть `ozon.ru` или `wildberries.ru`)
+- `threshold_mode` — режим порога (`below`, `change_pct`, `in_stock`)
+
+**Опциональные поля:**
+
+- `threshold_value` — пороговая цена (обязательно для режима `below`)
+- `threshold_currency` — валюта порога (по умолчанию `RUB`)
+- `threshold_percent` — процент изменения (обязательно для режима `change_pct`)
+- `check_interval_min` — интервал проверки в минутах (по умолчанию 60, диапазон 5-1440)
+
+Заголовок: `Idempotency-Key: <uuid>` (опционально)
 Ответ `201`: объект `WatchItem`.
 
 ### GET `/watch-items/{id}`
@@ -238,21 +267,33 @@
 
 ```json
 {
-  "threshold": { "mode": "change_pct", "percent": 5 },
-  "check_every_minutes": 120,
+  "threshold_mode": "change_pct",
+  "threshold_percent": 5,
+  "check_interval_min": 120,
   "status": "active"
 }
 ```
+
+**Опциональные поля (все):**
+
+- `url` — URL товара
+- `domain` — домен
+- `threshold_mode` — режим порога
+- `threshold_value` — пороговая цена
+- `threshold_currency` — валюта порога
+- `threshold_percent` — процент изменения
+- `check_interval_min` — интервал проверки (5-1440 минут)
+- `status` — статус (`active` | `paused`)
 
 Ответ `200`: обновлённый объект.
 
 ### DELETE `/watch-items/{id}`
 
-Ответ `204`.
+Ответ `200`.
 
 ### POST `/watch-items/{id}/check`
 
-Ручной запуск проверки (ставит задание в очередь). Ответ `202`.
+Ручной запуск проверки (ставит задание в очередь). Ответ `201`.
 
 ---
 
@@ -268,8 +309,8 @@
   "item_id": "wi_123",
   "currency": "RUB",
   "points": [
-    {"ts": "2025-09-28T10:00:00Z", "price": 31990},
-    {"ts": "2025-09-29T10:00:00Z", "price": 29990}
+    { "ts": "2025-09-28T10:00:00Z", "price": 31990 },
+    { "ts": "2025-09-29T10:00:00Z", "price": 29990 }
   ]
 }
 ```
@@ -283,7 +324,7 @@
   "snapshots": [
     {
       "snapshot_id": "sn_789",
-      "type": "html",                // html | png
+      "type": "html", // html | png
       "size_bytes": 421337,
       "created_at": "2025-10-01T08:00:00Z"
     }
@@ -316,10 +357,10 @@
   "domains": [
     {
       "domain": "ozon.ru",
-      "has_llm_selectors": true,     // селекторы определены LLM
+      "has_llm_selectors": true, // селекторы определены LLM
       "success_ratio_24h": 0.97,
       "avg_latency_ms": 1500,
-      "status": "ok"                 // ok | throttled | disabled
+      "status": "ok" // ok | throttled | disabled
     },
     {
       "domain": "wildberries.ru",
@@ -341,10 +382,10 @@
 ```json
 {
   "domain": "shop.example",
-  "price_selectors": ["#price",".product-price"],
-  "availability_selectors": [".instock",".availability"],
-  "currency_hints": ["₽","RUB"],
-  "selectors_source": "llm",        // llm | manual
+  "price_selectors": ["#price", ".product-price"],
+  "availability_selectors": [".instock", ".availability"],
+  "currency_hints": ["₽", "RUB"],
+  "selectors_source": "llm", // llm | manual
   "llm_confidence": 0.95,
   "last_updated": "2025-10-01T10:00:00Z"
 }
@@ -459,13 +500,13 @@
 
 ### E-mail подтверждение
 
-* `POST /notifications/email/verify` → отправка кода.
-* `POST /notifications/email/confirm` → подтверждение кода.
+- `POST /notifications/email/verify` → отправка кода.
+- `POST /notifications/email/confirm` → подтверждение кода.
 
 ### Телеграм интеграция
 
-* `POST /integrations/telegram/link` → получить ссылку для привязки бота (возвращает токен и инструкцию).
-* `POST /integrations/telegram/webhook` — входящий вебхук бота (публичный, без JWT; проверка подписи на стороне сервера).
+- `POST /integrations/telegram/link` → получить ссылку для привязки бота (возвращает токен и инструкцию).
+- `POST /integrations/telegram/webhook` — входящий вебхук бота (публичный, без JWT; проверка подписи на стороне сервера).
 
 ---
 
@@ -475,13 +516,13 @@
 
 Простейшая проверка «жив ли процесс». Ответ `200`.
 
-### GET `/ready`
+### GET `/health/ready`
 
 Проверка готовности (доступность БД/брокера). Ответ `200` или `503`.
 
-### GET `/metrics`
+### GET `/health/metrics`
 
-Метрики для Prometheus (текстовый формат). Пример метрик см. `OBSERVABILITY.md`.
+Метрики для Prometheus (текстовый формат).
 
 ---
 
@@ -496,7 +537,7 @@
   "domains": [
     {
       "domain": "shop.example",
-      "status": "ok",                    // ok | throttled | disabled
+      "status": "ok", // ok | throttled | disabled
       "error_rate_1h": 0.08,
       "avg_latency_ms": 1700,
       "last_error": "HTTP 403",
@@ -508,7 +549,7 @@
 
 ### POST `/admin/domains/{domain}/disable`
 
-Временная блокировка домена (пауза постановки задач). Ответ `204`.
+Временная блокировка домена (пауза постановки задач). Ответ `200`.
 
 ### GET `/admin/queues`
 
@@ -528,14 +569,14 @@
 
 ```json
 {
-  "price_selectors": ["#price",".product-price"],
-  "availability_selectors": [".instock",".availability"],
-  "currency_hints": ["₽","RUB"],
+  "price_selectors": ["#price", ".product-price"],
+  "availability_selectors": [".instock", ".availability"],
+  "currency_hints": ["₽", "RUB"],
   "selectors_source": "manual"
 }
 ```
 
-Ответ `200`: актуальная конфигурация.
+Ответ `201`: актуальная конфигурация.
 
 ### GET `/admin/audit`
 
@@ -545,19 +586,23 @@
 
 ## Вспомогательные схемы
 
-### Схема порога `threshold`
+### Схема порога
 
 #### Режим 1: Цена ниже порога (`below`)
 
 ```json
-{ "mode": "below", "value": 27990, "currency": "RUB" }
+{
+  "threshold_mode": "below",
+  "threshold_value": 27990,
+  "threshold_currency": "RUB"
+}
 ```
 
 **Логика работы:**
 
-* Уведомление отправляется, когда `current_price < threshold.value`
-* После уведомления наблюдение **автоматически останавливается** (`status = "paused"`)
-* Одноразовое уведомление — идеально для целевой цены
+- Уведомление отправляется, когда `current_price < threshold.value`
+- После уведомления наблюдение **автоматически останавливается** (`status = "paused"`)
+- Одноразовое уведомление — идеально для целевой цены
 
 **Пример:**
 
@@ -574,14 +619,17 @@
 #### Режим 2: Относительное изменение (`change_pct`)
 
 ```json
-{ "mode": "change_pct", "percent": 10 }
+{
+  "threshold_mode": "change_pct",
+  "threshold_percent": 10
+}
 ```
 
 **Логика работы:**
 
-* Уведомление при снижении цены на X% **относительно последней базовой цены**
-* База автоматически обновляется после каждого уведомления
-* Наблюдение продолжается бесконечно, отслеживая каждое падение на X%
+- Уведомление при снижении цены на X% **относительно последней базовой цены**
+- База автоматически обновляется после каждого уведомления
+- Наблюдение продолжается бесконечно, отслеживая каждое падение на X%
 
 **Пример:**
 
@@ -600,13 +648,15 @@
 #### Режим 3: Появление в наличии (`in_stock`)
 
 ```json
-{ "mode": "in_stock" }
+{
+  "threshold_mode": "in_stock"
+}
 ```
 
 **Логика работы:**
 
-* Одноразовое уведомление при появлении товара в наличии
-* После уведомления наблюдение **автоматически останавливается** (`status = "paused"`)
+- Одноразовое уведомление при появлении товара в наличии
+- После уведомления наблюдение **автоматически останавливается** (`status = "paused"`)
 
 **Применение:** Отслеживание возвращения популярных товаров в продажу.
 
@@ -614,20 +664,21 @@
 
 ### Параметры проверки
 
-#### `check_every_minutes` (Интервал проверки)
+#### `check_interval_min` (Интервал проверки)
 
-* **Назначение:** Как часто система парсит страницу товара
+- **Назначение:** Как часто система парсит страницу товара
 
-* **Диапазон:** 30-1440 минут (от 30 минут до 24 часов)
-* **Рекомендации:**
-  * 30-60 минут — для быстро меняющихся цен (распродажи, акции)
-  * 180 минут (3 часа) — стандартный интервал
-  * 360-720 минут (6-12 часов) — для медленных изменений
+- **Диапазон:** 5-1440 минут (от 5 минут до 24 часов)
+- **Значение по умолчанию:** 60 минут
+- **Рекомендации:**
+  - 5-60 минут — для быстро меняющихся цен (распродажи, акции)
+  - 180 минут (3 часа) — стандартный интервал
+  - 360-720 минут (6-12 часов) — для медленных изменений
 
 **Пример:**
 
 ```
-check_every_minutes: 60 (проверяем каждый час)
+check_interval_min: 60 (проверяем каждый час)
 
 10:00 → Проверка, цена = 1000₽
 11:00 → Проверка, цена = 980₽
@@ -646,9 +697,11 @@ check_every_minutes: 60 (проверяем каждый час)
 ```json
 {
   "url": "https://ozon.ru/product/123",
-  "type": "price",
-  "threshold": { "mode": "below", "value": 27990, "currency": "RUB" },
-  "check_every_minutes": 180
+  "domain": "ozon.ru",
+  "threshold_mode": "below",
+  "threshold_value": 27990,
+  "threshold_currency": "RUB",
+  "check_interval_min": 180
 }
 ```
 
@@ -663,19 +716,20 @@ check_every_minutes: 60 (проверяем каждый час)
 
 ```json
 {
-  "url": "https://dns-shop.ru/product/456",
-  "type": "price",
-  "threshold": { "mode": "change_pct", "percent": 5 },
-  "check_every_minutes": 360
+  "url": "https://ozon.ru/product/456",
+  "domain": "ozon.ru",
+  "threshold_mode": "change_pct",
+  "threshold_percent": 5,
+  "check_interval_min": 360
 }
 ```
 
 **Результат:**
 
-* Создание: цена 100 000₽ (база)
-* Через неделю: 95 000₽ → уведомление ✅, новая база = 95 000₽
-* Через 2 недели: 90 250₽ → уведомление ✅, новая база = 90 250₽
-* И так далее...
+- Создание: цена 100 000₽ (база)
+- Через неделю: 95 000₽ → уведомление ✅, новая база = 95 000₽
+- Через 2 недели: 90 250₽ → уведомление ✅, новая база = 90 250₽
+- И так далее...
 
 ---
 
@@ -687,9 +741,9 @@ check_every_minutes: 60 (проверяем каждый час)
 ```json
 {
   "url": "https://wildberries.ru/product/999",
-  "type": "availability",
-  "threshold": { "mode": "in_stock" },
-  "check_every_minutes": 60
+  "domain": "wildberries.ru",
+  "threshold_mode": "in_stock",
+  "check_interval_min": 60
 }
 ```
 
@@ -723,14 +777,14 @@ AND status = 'active'
 
 ```pseudocode
 1. Парсим страницу и получаем current_price
-2. Сохраняем в price_history (если save_snapshots = true)
+2. Сохраняем в price_history (снимки сохраняются автоматически)
 3. Обновляем watch_item.last_checked_at = NOW()
 
 4. Проверяем условие срабатывания по threshold_mode:
-   
+
    IF mode = "below":
      trigger = (current_price < threshold.value)
-   
+
    IF mode = "change_pct":
      IF reference_price IS NULL:
        reference_price = current_price
@@ -738,7 +792,7 @@ AND status = 'active'
      ELSE:
        percent_change = ((reference_price - current_price) / reference_price) * 100
        trigger = (percent_change >= threshold.percent)
-   
+
    IF mode = "in_stock":
      trigger = (in_stock = true AND previous_in_stock = false)
 
@@ -746,10 +800,10 @@ AND status = 'active'
    IF trigger:
      - Создаем notification с status = "pending"
      - Добавляем в очередь на отправку
-     
+
      IF mode IN ("below", "in_stock"):
        - Устанавливаем status = "paused" (одноразовое уведомление)
-     
+
      IF mode = "change_pct":
        - Обновляем reference_price = current_price
        - Обновляем reference_price_updated_at = NOW()
@@ -808,11 +862,12 @@ curl -X POST https://host/api/v1/watch-items \
  -H "Content-Type: application/json" \
  -H "Idempotency-Key: $(uuidgen)" \
  -d '{
-  "url":"https://shop.example/product/123",
-  "type":"price",
-  "threshold":{"mode":"below","value":27990,"currency":"RUB"},
-  "check_every_minutes":180,
-  "save_snapshots":true
+  "url":"https://ozon.ru/product/123",
+  "domain":"ozon.ru",
+  "threshold_mode":"below",
+  "threshold_value":27990,
+  "threshold_currency":"RUB",
+  "check_interval_min":180
  }'
 ```
 

@@ -7,10 +7,10 @@
 
 ## 1) Принципы моделирования
 
-* **Простота**: минимум таблиц для реализации основного функционала
-* **Историчность**: изменения не перетираются; история хранится во временных рядах
-* **Идемпотентность**: используем Redis для хранения idempotency keys
-* **Расширяемость**: схема позволяет добавить функции без миграций
+- **Простота**: минимум таблиц для реализации основного функционала
+- **Историчность**: изменения не перетираются; история хранится во временных рядах
+- **Идемпотентность**: используем Redis для хранения idempotency keys
+- **Расширяемость**: схема позволяет добавить функции без миграций
 
 ## 2) Схема связей (ER-диаграмма)
 
@@ -20,7 +20,7 @@ erDiagram
     watch_items ||--o{ price_history : records
     watch_items ||--o{ notifications : triggers
     watch_items }o--|| source_rules : uses
-    
+
     users {
         uuid id PK
         string email UK
@@ -29,7 +29,7 @@ erDiagram
         string telegram_chat_id
         timestamp created_at
     }
-    
+
     watch_items {
         uuid id PK
         uuid user_id FK
@@ -38,12 +38,16 @@ erDiagram
         enum threshold_mode
         decimal threshold_value
         string threshold_currency
+        decimal threshold_percent
         int check_interval_min
         enum status
+        decimal reference_price
+        timestamp reference_price_updated_at
         timestamp created_at
+        timestamp updated_at
         timestamp last_checked_at
     }
-    
+
     price_history {
         bigserial id PK
         uuid watch_item_id FK
@@ -53,7 +57,7 @@ erDiagram
         string snapshot_path
         timestamp checked_at
     }
-    
+
     notifications {
         uuid id PK
         uuid watch_item_id FK
@@ -63,7 +67,7 @@ erDiagram
         timestamp created_at
         timestamp sent_at
     }
-    
+
     source_rules {
         string domain PK
         jsonb price_selectors
@@ -94,26 +98,26 @@ CREATE INDEX idx_users_email ON users(email);
 
 **Поля:**
 
-* `id` — первичный ключ
-* `email` — уникальный, для входа и email-уведомлений
-* `password_hash` — bcrypt hash пароля
-* `timezone` — часовой пояс пользователя в формате IANA (например: `Europe/Moscow`, `Asia/Vladivostok`). Используется для отображения времени на фронтенде и настройки тихих часов. На фронтенде отображается в формате МСК±N для удобства пользователей.
-* `telegram_chat_id` — опционально, для Telegram уведомлений
-* `created_at`, `updated_at` — временные метки
+- `id` — первичный ключ
+- `email` — уникальный, для входа и email-уведомлений
+- `password_hash` — bcrypt hash пароля
+- `timezone` — часовой пояс пользователя в формате IANA (например: `Europe/Moscow`, `Asia/Vladivostok`). Используется для отображения времени на фронтенде и настройки тихих часов. На фронтенде отображается в формате МСК±N для удобства пользователей.
+- `telegram_chat_id` — опционально, для Telegram уведомлений
+- `created_at`, `updated_at` — временные метки
 
 **Примеры значений timezone (IANA):**
 
-* `Europe/Kaliningrad` — Калининград (UTC+2), отображается как МСК-1
-* `Europe/Moscow` — Москва (UTC+3), значение по умолчанию, отображается как МСК
-* `Europe/Samara` — Самара (UTC+4), отображается как МСК+1
-* `Asia/Yekaterinburg` — Екатеринбург (UTC+5), отображается как МСК+2
-* `Asia/Omsk` — Омск (UTC+6), отображается как МСК+3
-* `Asia/Krasnoyarsk` — Красноярск (UTC+7), отображается как МСК+4
-* `Asia/Irkutsk` — Иркутск (UTC+8), отображается как МСК+5
-* `Asia/Yakutsk` — Якутск (UTC+9), отображается как МСК+6
-* `Asia/Vladivostok` — Владивосток (UTC+10), отображается как МСК+7
-* `Asia/Magadan` — Магадан (UTC+11), отображается как МСК+8
-* `Asia/Kamchatka` — Камчатка (UTC+12), отображается как МСК+9
+- `Europe/Kaliningrad` — Калининград (UTC+2), отображается как МСК-1
+- `Europe/Moscow` — Москва (UTC+3), значение по умолчанию, отображается как МСК
+- `Europe/Samara` — Самара (UTC+4), отображается как МСК+1
+- `Asia/Yekaterinburg` — Екатеринбург (UTC+5), отображается как МСК+2
+- `Asia/Omsk` — Омск (UTC+6), отображается как МСК+3
+- `Asia/Krasnoyarsk` — Красноярск (UTC+7), отображается как МСК+4
+- `Asia/Irkutsk` — Иркутск (UTC+8), отображается как МСК+5
+- `Asia/Yakutsk` — Якутск (UTC+9), отображается как МСК+6
+- `Asia/Vladivostok` — Владивосток (UTC+10), отображается как МСК+7
+- `Asia/Magadan` — Магадан (UTC+11), отображается как МСК+8
+- `Asia/Kamchatka` — Камчатка (UTC+12), отображается как МСК+9
 
 ---
 
@@ -125,26 +129,26 @@ CREATE TABLE watch_items (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     url TEXT NOT NULL,
     domain VARCHAR(255) NOT NULL,  -- Извлекается из URL
-    
+
     -- Настройки порога
     threshold_mode VARCHAR(20) NOT NULL,  -- 'below' | 'change_pct' | 'in_stock'
     threshold_value NUMERIC(12,2),  -- Для режима 'below' (фиксированный порог)
     threshold_currency CHAR(3),     -- 'RUB', 'USD', 'EUR'
     threshold_percent NUMERIC(5,2), -- Для режима 'change_pct' (относительное изменение)
-    
+
     -- Настройки проверки
     check_interval_min INTEGER DEFAULT 60,  -- Интервал проверки в минутах
     status VARCHAR(20) DEFAULT 'active',    -- 'active' | 'paused'
-    
+
     -- Базовая цена для отслеживания изменений (для режима change_pct)
     reference_price NUMERIC(12,2),          -- Цена, от которой считаем изменения
     reference_price_updated_at TIMESTAMP,   -- Когда была обновлена базовая цена
-    
+
     -- Временные метки
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
     last_checked_at TIMESTAMP,
-    
+
     -- Ограничение: соответствующее поле должно быть заполнено для каждого режима
     CONSTRAINT check_threshold CHECK (
         (threshold_mode = 'below' AND threshold_value IS NOT NULL) OR
@@ -155,20 +159,20 @@ CREATE TABLE watch_items (
 
 CREATE INDEX idx_watch_items_user ON watch_items(user_id, status);
 CREATE INDEX idx_watch_items_domain ON watch_items(domain);
-CREATE INDEX idx_watch_items_next_check ON watch_items(last_checked_at) 
+CREATE INDEX idx_watch_items_next_check ON watch_items(last_checked_at)
     WHERE status = 'active';
 ```
 
 **Поля:**
 
-* `threshold_mode` — режим порога:
-  * `below` — уведомить если цена ниже порога (`threshold_value`), затем остановить наблюдение
-  * `change_pct` — уведомить при снижении на X% от последней базы (`threshold_percent`), обновить базу
-  * `in_stock` — уведомить когда появится в наличии, затем остановить наблюдение
-* `check_interval_min` — как часто парсить страницу (по умолчанию 60 минут)
-* `reference_price` — базовая цена для расчета изменений (автоматически обновляется после каждого уведомления)
-* `reference_price_updated_at` — когда была обновлена базовая цена
-* `status` — активно/приостановлено
+- `threshold_mode` — режим порога:
+  - `below` — уведомить если цена ниже порога (`threshold_value`), затем остановить наблюдение
+  - `change_pct` — уведомить при снижении на X% от последней базы (`threshold_percent`), обновить базу
+  - `in_stock` — уведомить когда появится в наличии, затем остановить наблюдение
+- `check_interval_min` — как часто парсить страницу (по умолчанию 60 минут)
+- `reference_price` — базовая цена для расчета изменений (автоматически обновляется после каждого уведомления)
+- `reference_price_updated_at` — когда была обновлена базовая цена
+- `status` — активно/приостановлено
 
 ---
 
@@ -178,18 +182,18 @@ CREATE INDEX idx_watch_items_next_check ON watch_items(last_checked_at)
 CREATE TABLE price_history (
     id BIGSERIAL PRIMARY KEY,
     watch_item_id UUID NOT NULL REFERENCES watch_items(id) ON DELETE CASCADE,
-    
+
     -- Данные о цене
     price NUMERIC(12,2),
     currency CHAR(3),
     in_stock BOOLEAN DEFAULT TRUE,
-    
+
     -- Snapshot
     snapshot_path VARCHAR(500),  -- Путь к HTML файлу (локальная ФС)
-    
+
     -- Временная метка
     checked_at TIMESTAMP DEFAULT NOW(),
-    
+
     -- Для дедупликации
     UNIQUE (watch_item_id, checked_at)
 );
@@ -201,11 +205,11 @@ CREATE INDEX idx_price_history_recent ON price_history(checked_at DESC)
 
 **Поля:**
 
-* `price` — цена на момент проверки
-* `currency` — валюта (RUB, USD, EUR и т.д.)
-* `in_stock` — доступность товара
-* `snapshot_path` — путь к сохраненному HTML (например, `/data/snapshots/{watch_item_id}/{timestamp}.html`)
-* Уникальный индекс по `(watch_item_id, checked_at)` предотвращает дубликаты
+- `price` — цена на момент проверки
+- `currency` — валюта (RUB, USD, EUR и т.д.)
+- `in_stock` — доступность товара
+- `snapshot_path` — путь к сохраненному HTML (например, `/data/snapshots/{watch_item_id}/{timestamp}.html`)
+- Уникальный индекс по `(watch_item_id, checked_at)` предотвращает дубликаты
 
 ---
 
@@ -215,19 +219,19 @@ CREATE INDEX idx_price_history_recent ON price_history(checked_at DESC)
 CREATE TABLE notifications (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     watch_item_id UUID NOT NULL REFERENCES watch_items(id) ON DELETE CASCADE,
-    
+
     -- Канал и статус
     channel VARCHAR(20) NOT NULL,  -- 'email' | 'telegram'
     status VARCHAR(20) DEFAULT 'pending',  -- 'pending' | 'sent' | 'failed'
-    
+
     -- Содержимое
     subject VARCHAR(255),
     message TEXT NOT NULL,
-    
+
     -- Данные о цене на момент уведомления
     price_at_notification NUMERIC(12,2),  -- Цена, которая вызвала уведомление
     previous_price NUMERIC(12,2),         -- Предыдущая цена (для сравнения)
-    
+
     -- Метаданные
     error_text TEXT,  -- Текст ошибки при неудаче
     created_at TIMESTAMP DEFAULT NOW(),
@@ -246,17 +250,17 @@ CREATE INDEX idx_notifications_status ON notifications(status, created_at)
 ```sql
 CREATE TABLE source_rules (
     domain VARCHAR(255) PRIMARY KEY,
-    
+
     -- Селекторы для парсинга
     price_selectors JSONB NOT NULL,  -- ["span.price", ".product-price"]
     availability_selectors JSONB,    -- [".in-stock", ".availability"]
     currency_hint VARCHAR(10),        -- "RUB", "₽"
-    
+
     -- Метаданные LLM (для автоопределения селекторов)
     selectors_source VARCHAR(20) DEFAULT 'manual',  -- 'manual' | 'llm'
     llm_confidence NUMERIC(3,2),     -- 0.0-1.0
     llm_model_version VARCHAR(50),   -- 'gpt-5-mini'
-    
+
     -- Настройки
     enabled BOOLEAN DEFAULT TRUE,
     updated_at TIMESTAMP DEFAULT NOW()
@@ -302,15 +306,15 @@ CREATE INDEX idx_source_rules_enabled ON source_rules(enabled);
 ### Получить активные наблюдения пользователя
 
 ```sql
-SELECT 
+SELECT
     w.id,
     w.url,
     w.domain,
     w.threshold_mode,
     w.threshold_value,
     w.last_checked_at,
-    (SELECT price FROM price_history 
-     WHERE watch_item_id = w.id 
+    (SELECT price FROM price_history
+     WHERE watch_item_id = w.id
      ORDER BY checked_at DESC LIMIT 1) AS current_price
 FROM watch_items w
 WHERE w.user_id = 'USER_UUID_HERE'
@@ -321,7 +325,7 @@ ORDER BY w.created_at DESC;
 ### История цен за последние 30 дней
 
 ```sql
-SELECT 
+SELECT
     checked_at,
     price,
     currency,
@@ -335,7 +339,7 @@ ORDER BY checked_at ASC;
 ### Найти товары, требующие проверки
 
 ```sql
-SELECT 
+SELECT
     id,
     url,
     domain,
@@ -344,7 +348,7 @@ SELECT
 FROM watch_items
 WHERE status = 'active'
   AND (
-    last_checked_at IS NULL 
+    last_checked_at IS NULL
     OR last_checked_at < NOW() - (check_interval_min || ' minutes')::INTERVAL
   )
 ORDER BY last_checked_at NULLS FIRST
@@ -354,7 +358,7 @@ LIMIT 100;
 ### Статистика по доменам (без отдельной таблицы)
 
 ```sql
-SELECT 
+SELECT
     w.domain,
     COUNT(*) AS total_watches,
     COUNT(*) FILTER (WHERE w.status = 'active') AS active_watches,
@@ -368,7 +372,7 @@ ORDER BY total_watches DESC;
 ### Отправка отложенных уведомлений
 
 ```sql
-SELECT 
+SELECT
     n.id,
     n.watch_item_id,
     n.channel,
@@ -437,12 +441,12 @@ alembic downgrade -1
 
 **Что можно добавить позже:**
 
-* Таблицы аудита и job logs (см. [improvements.md](improvements.md#модель-данных))
-* Сложная нормализация валют с exchange_rates
-* Статистика доменов в отдельной таблице
-* Теги для группировки наблюдений (в MVP не реализовано)
-* Глобальный поиск (в MVP не реализовано)
-* История наличия товара (в MVP показываем только текущий статус)
-* Материализованные представления для аналитики
+- Таблицы аудита и job logs (см. [improvements.md](improvements.md#модель-данных))
+- Сложная нормализация валют с exchange_rates
+- Статистика доменов в отдельной таблице
+- Теги для группировки наблюдений (в MVP не реализовано)
+- Глобальный поиск (в MVP не реализовано)
+- История наличия товара (в MVP показываем только текущий статус)
+- Материализованные представления для аналитики
 
 **Итого: 5 таблиц** - достаточно для упрощённого MVP
