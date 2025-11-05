@@ -4,7 +4,6 @@ import {
   Post,
   Param,
   Body,
-  HttpCode,
   Query,
   UseGuards,
 } from "@nestjs/common";
@@ -36,11 +35,26 @@ export class AdminController {
   }
 
   @Post("domains/:domain/disable")
-  @HttpCode(204)
   @ApiOperation({ summary: "Временная блокировка домена" })
-  @ApiResponse({ status: 204, description: "Domain disabled" })
+  @ApiResponse({
+    status: 200,
+    description: "Domain disabled successfully",
+    schema: {
+      type: "object",
+      properties: {
+        success: { type: "boolean", example: true },
+        message: { type: "string", example: "Domain disabled successfully" },
+        domain: { type: "string", example: "shop.example" },
+      },
+    },
+  })
   async disableDomain(@Param("domain") domain: string) {
     await this.adminService.disableDomain(domain, "admin_api");
+    return {
+      success: true,
+      message: "Domain disabled successfully",
+      domain,
+    };
   }
 
   @Get("queues")
