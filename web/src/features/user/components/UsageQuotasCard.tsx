@@ -17,10 +17,6 @@ export function UsageQuotasCard({ quotas }: UsageQuotasCardProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Использование и квоты</CardTitle>
-        <CardDescription>Лимиты вашего аккаунта</CardDescription>
-      </CardHeader>
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-2">
           {/* Max Watch Items Quota */}

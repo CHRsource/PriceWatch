@@ -90,13 +90,19 @@ export function normalizeError(error: unknown): ApiError {
   }
 }
 
-export function handleApiError(error: unknown, customMessage?: string): ApiError {
+export function handleApiError(
+  error: unknown,
+  customMessage?: string,
+  skipToast = false
+): ApiError {
   const normalizedError = normalizeError(error)
 
-  // Show toast notification
-  toast.error(customMessage || normalizedError.message, {
-    description: normalizedError.status ? `Код: ${normalizedError.status}` : undefined,
-  })
+  // Show toast notification unless explicitly skipped
+  if (!skipToast) {
+    toast.error(customMessage || normalizedError.message, {
+      description: normalizedError.status ? `Код: ${normalizedError.status}` : undefined,
+    })
+  }
 
   return normalizedError
 }

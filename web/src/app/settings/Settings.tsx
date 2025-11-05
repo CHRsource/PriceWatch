@@ -189,7 +189,7 @@ export default function Settings() {
             <section>
               <div className="mb-4">
                 <h2 className="text-lg font-semibold">Использование и квоты</h2>
-                <p className="text-sm text-muted-foreground">Просмотрите лимиты вашего аккаунта</p>
+                <p className="text-sm text-muted-foreground">Лимиты вашего аккаунта</p>
               </div>
               <UsageQuotasCard quotas={user.quotas} />
             </section>

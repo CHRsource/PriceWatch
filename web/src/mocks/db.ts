@@ -78,7 +78,7 @@ class MockDatabase {
 
   private seedData(): void {
     // Создаем тестового пользователя с паролем 'password123'
-    this.createUser("user@example.com", "password123", "Europe/Moscow")
+    this.createUser("user@example.com", "password123", "Europe/Moscow", "Иван Иванов")
 
     // Создаем несколько watch items
     const item1 = this.createWatchItem({
@@ -112,12 +112,13 @@ class MockDatabase {
     })
   }
 
-  createUser(email: string, password: string, timezone: string): User {
+  createUser(email: string, password: string, timezone: string, name?: string): User {
     const user: User = {
       id: uuidv4(),
       email,
       password,
       timezone,
+      name,
     }
     this.users.push(user)
     return user

@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { HelpCircle } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
@@ -18,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { usePageTitle } from "@/hooks/use-page-title"
 import { authAPI } from "@/lib/api"
 import { handleApiError } from "@/lib/error-handler"
@@ -27,7 +29,7 @@ import { cn } from "@/lib/utils"
 const signupSchema = z
   .object({
     name: z.string().min(2, "Имя должно содержать минимум 2 символа"),
-    email: z.string().email("Введите корректный email"),
+    email: z.email("Введите корректный email"),
     timezone: z.string().min(1, "Выберите часовой пояс"),
     password: z.string().min(8, "Пароль должен содержать минимум 8 символов"),
     confirmPassword: z.string(),
@@ -45,6 +47,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
+  const [emailConflictError, setEmailConflictError] = useState<string | null>(null)
 
   const {
     register,
@@ -63,6 +66,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
 
   const onSubmit = async (data: SignupFormData) => {
     setIsLoading(true)
+    setEmailConflictError(null) // Сбрасываем предыдущую ошибку
 
     try {
       await authAPI.register(data.email, data.password, data.timezone)
@@ -72,7 +76,20 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
       // Показываем сообщение о подтверждении email
       setShowConfirmation(true)
     } catch (err: unknown) {
-      handleApiError(err, "Ошибка при регистрации. Попробуйте другой email.")
+      const error = handleApiError(err, undefined, true)
+
+      // Специальная обработка для 409 - email уже зарегистрирован
+      if (error.status === 409) {
+        setEmailConflictError(
+          "Этот email уже зарегистрирован. Попробуйте войти или используйте другой email."
+        )
+        // Toast не показываем, достаточно визуальной индикации в поле
+      } else {
+        // Для других ошибок показываем общее сообщение
+        toast.error(error.message || "Ошибка при регистрации", {
+          description: error.status ? `Код: ${error.status}` : undefined,
+        })
+      }
     } finally {
       setIsLoading(false)
     }
@@ -134,14 +151,29 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
                   id="email"
                   type="email"
                   placeholder="m@example.com"
-                  {...register("email")}
-                  aria-invalid={!!errors.email}
+                  {...register("email", {
+                    onChange: () => setEmailConflictError(null), // Сбрасываем ошибку при изменении
+                  })}
+                  aria-invalid={!!(errors.email || emailConflictError)}
                 />
                 {errors.email && <FieldError>{errors.email.message}</FieldError>}
+                {emailConflictError && <FieldError>{emailConflictError}</FieldError>}
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="timezone">Часовой пояс</FieldLabel>
+                <div className="flex items-center gap-1.5">
+                  <FieldLabel htmlFor="timezone">Часовой пояс</FieldLabel>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button type="button" className="inline-flex">
+                        <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Используется для отправки уведомлений в удобное для вас время</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <Select value={timezone} onValueChange={(value) => setValue("timezone", value)}>
                   <SelectTrigger id="timezone" className="w-full">
                     <SelectValue placeholder="Выберите часовой пояс" />

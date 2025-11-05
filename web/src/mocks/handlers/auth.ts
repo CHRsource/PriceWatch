@@ -26,7 +26,7 @@ const hRegister = http.post(`${API_URL}/auth/register`, async ({ request }) => {
   const existing = db.users.find((u) => u.email === body.email)
   if (existing) {
     return HttpResponse.json(
-      { error: { code: "conflict", message: "User already exists" } },
+      { error: { code: "conflict", message: "Пользователь с таким email уже существует" } },
       { status: 409 }
     )
   }
