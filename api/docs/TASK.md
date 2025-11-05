@@ -10,7 +10,7 @@
 - [x] Модуль аутентификации (полностью)
 - [x] Модуль пользователей
 - [x] Модуль наблюдений (watch-items)
-- [ ] Модуль уведомлений
+- [x] Модуль уведомлений
 - [x] Модуль источников
 - [x] Модуль извлечения данных
 - [x] Модуль заданий
@@ -189,7 +189,7 @@ watch-item/
 
 ---
 
-### Приоритет 3: Модуль уведомлений
+### Приоритет 3: Модуль уведомлений ✅ (ГОТОВ)
 
 **Документация:** [`/docs/api.md`](../../docs/api.md) - раздел "Уведомления и каналы"
 
@@ -211,29 +211,31 @@ notification/
 
 #### Задачи:
 
-- [ ] Создать entities
-  - [ ] `notification.entity.ts` - уведомления
-  - [ ] `notification-preferences.entity.ts` - настройки пользователя
+- [x] Создать entities
+  - [x] `notification.entity.ts` - уведомления
+  - [x] `notification-preferences.entity.ts` - настройки пользователя
   
-- [ ] Создать DTOs
-  - [ ] `notification-preferences.dto.ts`
-  - [ ] `update-preferences.dto.ts`
+- [x] Создать DTOs
+  - [x] `notification-preferences.dto.ts`
+  - [x] `update-preferences.dto.ts`
+  - [x] `verify-email.dto.ts`
+  - [x] `confirm-email.dto.ts`
   
-- [ ] Реализовать service
-  - [ ] `findAll()` - список уведомлений
-  - [ ] `getPreferences()` - получение настроек
-  - [ ] `updatePreferences()` - обновление настроек
-  - [ ] `sendTest()` - тестовое уведомление
-  - [ ] `verifyEmail()` - отправка кода подтверждения
-  - [ ] `confirmEmail()` - подтверждение email
+- [x] Реализовать service
+  - [x] `findAll()` - список уведомлений
+  - [x] `getPreferences()` - получение настроек
+  - [x] `updatePreferences()` - обновление настроек
+  - [x] `sendTest()` - тестовое уведомление
+  - [x] `verifyEmail()` - отправка кода подтверждения
+  - [x] `confirmEmail()` - подтверждение email
   
-- [ ] Реализовать controller
-  - [ ] `GET /notifications` - список
-  - [ ] `GET /notifications/prefs` - настройки
-  - [ ] `PATCH /notifications/prefs` - обновление настроек
-  - [ ] `POST /notifications/test` - тест
-  - [ ] `POST /notifications/email/verify` - верификация
-  - [ ] `POST /notifications/email/confirm` - подтверждение
+- [x] Реализовать controller
+  - [x] `GET /notifications` - список
+  - [x] `GET /notifications/prefs` - настройки
+  - [x] `PATCH /notifications/prefs` - обновление настроек
+  - [x] `POST /notifications/test` - тест
+  - [x] `POST /notifications/email/verify` - верификация
+  - [x] `POST /notifications/email/confirm` - подтверждение
 
 ---
 
