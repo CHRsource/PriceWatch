@@ -42,6 +42,7 @@ export function EditItemDialog({ itemId, defaultValues, trigger }: EditItemDialo
       url: data.url,
       threshold_mode: data.thresholdMode,
       check_interval_min: data.checkIntervalMin,
+      status: data.status,
     }
 
     if (domain) {

@@ -86,11 +86,11 @@
 - **Frontend**: Now extracts domain from URL automatically
 - **Resolution**: Frontend now extracts domain from the URL hostname (removing www. prefix) and includes it in create/update payloads
 
-### 7. **Watch Items - Status Field**
+### 7. **Watch Items - Status Field** ✅
 
 - **Swagger**: `status` enum: "active", "paused"
-- **Frontend**: Uses same but not explicitly validated
-- **Action**: Add validation
+- **Frontend**: Validated with `z.enum(["active", "paused"])` in both schema and form
+- **Resolution**: Added explicit validation to form schema and included status field in edit dialog for user control
 
 ---
 
@@ -126,11 +126,11 @@
 
 ## 🟡 Minor Inconsistencies
 
-### 11. **User - DELETE /me Response**
+### 11. **User - DELETE /me Response** ✅ RESOLVED
 
-- **Frontend**: Returns 202 (Accepted)
+- **Frontend**: ~~Returns 202 (Accepted)~~ → Returns 204 (No Content)
 - **Swagger**: Returns 204 (No Content)
-- **Action**: Align status codes
+- **Resolution**: Mock handler updated to return 204 status matching Swagger spec
 
 ### 12. **Watch Items - Check Response**
 

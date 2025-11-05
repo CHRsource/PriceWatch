@@ -58,11 +58,11 @@ export const columns: ColumnDef<WatchItemDisplay>[] = [
     ),
   },
   {
-    accessorKey: "type",
+    accessorKey: "threshold_mode",
     header: "Тип",
     cell: ({ row }) => (
       <Badge variant="outline" className="text-muted-foreground px-1.5">
-        {row.original.type === "price" ? "Цена" : "Наличие"}
+        {row.original.threshold_mode === "in_stock" ? "Наличие" : "Цена"}
       </Badge>
     ),
   },
@@ -100,26 +100,24 @@ export const columns: ColumnDef<WatchItemDisplay>[] = [
     },
   },
   {
-    accessorKey: "threshold",
+    accessorKey: "threshold_mode",
     header: "Порог",
     cell: ({ row }) => {
-      const threshold = row.original.threshold
+      const mode = row.original.threshold_mode
 
-      if (!threshold) return <div className="text-muted-foreground">—</div>
-
-      if (threshold.mode === "below") {
+      if (mode === "below") {
         return (
           <div>
-            &lt; {threshold.value} {threshold.currency}
+            &lt; {row.original.threshold_value} {row.original.threshold_currency}
           </div>
         )
       }
 
-      if (threshold.mode === "change_pct") {
-        return <div>Изменение {threshold.percent}%</div>
+      if (mode === "change_pct") {
+        return <div>Изменение {row.original.threshold_percent}%</div>
       }
 
-      if (threshold.mode === "in_stock") {
+      if (mode === "in_stock") {
         return <div>Появление в наличии</div>
       }
 

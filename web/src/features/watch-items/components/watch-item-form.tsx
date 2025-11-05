@@ -30,6 +30,11 @@ const watchItemFormSchema = z
       .min(30, "Минимум 30 минут")
       .max(1440, "Максимум 1440 минут (24 часа)"),
     saveSnapshots: z.boolean(),
+    status: z
+      .enum(["active", "paused"], {
+        message: "Статус должен быть 'active' или 'paused'",
+      })
+      .optional(),
   })
   .refine(
     (data) => {
@@ -80,6 +85,7 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
       saveSnapshots: true,
       thresholdValue: undefined,
       thresholdPercent: undefined,
+      status: "active",
       ...defaultValues,
     },
   })
@@ -97,6 +103,7 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
         saveSnapshots: true,
         thresholdValue: undefined,
         thresholdPercent: undefined,
+        status: "active",
         ...defaultValues,
       })
     }
@@ -269,6 +276,23 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
           </div>
           <FieldDescription>Полезно для анализа и отладки</FieldDescription>
         </Field>
+
+        {/* Статус (только для редактирования) */}
+        {defaultValues && (
+          <Field>
+            <FieldLabel htmlFor="status">Статус</FieldLabel>
+            <select
+              id="status"
+              {...register("status")}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="active">Активно</option>
+              <option value="paused">Приостановлено</option>
+            </select>
+            {errors.status && <FieldError>{errors.status.message}</FieldError>}
+            <FieldDescription>Активные наблюдения проверяются автоматически</FieldDescription>
+          </Field>
+        )}
       </FieldGroup>
 
       {Object.keys(errors).length > 0 && (

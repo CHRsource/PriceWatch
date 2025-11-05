@@ -31,7 +31,13 @@ export const notificationsHandlers = [
 
   // POST /notifications/test
   http.post(`${API_URL}/notifications/test`, () => {
-    return HttpResponse.json(null, { status: 202 })
+    return HttpResponse.json(
+      {
+        message: "Test notifications queued",
+        channels: ["email"],
+      },
+      { status: 202 }
+    )
   }),
 
   // POST /notifications/email/verify
