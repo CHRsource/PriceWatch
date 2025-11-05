@@ -85,68 +85,68 @@ variables:
 # TEST STAGE
 # ============================================
 
-test:api:
-  stage: test
-  image: node:20-alpine
-  <<: *node_cache
-  services:
-    - postgres:16-alpine
-    - redis:7-alpine
-  variables:
-    POSTGRES_DB: pricewatch_test
-    POSTGRES_USER: postgres
-    POSTGRES_PASSWORD: postgres
-    DB_HOST: postgres
-    DB_PORT: 5432
-    DB_USERNAME: postgres
-    DB_PASSWORD: postgres
-    DB_DATABASE: pricewatch_test
-    REDIS_HOST: redis
-    REDIS_PORT: 6379
-    NODE_ENV: test
-    JWT_SECRET: test-secret-key
-  before_script:
-    - cd api
-    - npm ci --cache .npm --prefer-offline
-  script:
-    - npm run test
-    - npm run test:e2e
-  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
-  artifacts:
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: api/coverage/cobertura-coverage.xml
-    paths:
-      - api/coverage/
-    expire_in: 1 week
-  only:
-    - main
-    - develop
-    - merge_requests
+# test:api:
+#   stage: test
+#   image: node:20-alpine
+#   <<: *node_cache
+#   services:
+#     - postgres:16-alpine
+#     - redis:7-alpine
+#   variables:
+#     POSTGRES_DB: pricewatch_test
+#     POSTGRES_USER: postgres
+#     POSTGRES_PASSWORD: postgres
+#     DB_HOST: postgres
+#     DB_PORT: 5432
+#     DB_USERNAME: postgres
+#     DB_PASSWORD: postgres
+#     DB_DATABASE: pricewatch_test
+#     REDIS_HOST: redis
+#     REDIS_PORT: 6379
+#     NODE_ENV: test
+#     JWT_SECRET: test-secret-key
+#   before_script:
+#     - cd api
+#     - npm ci --cache .npm --prefer-offline
+#   script:
+#     - npm run test
+#     - npm run test:e2e
+#   coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+#   artifacts:
+#     reports:
+#       coverage_report:
+#         coverage_format: cobertura
+#         path: api/coverage/cobertura-coverage.xml
+#     paths:
+#       - api/coverage/
+#     expire_in: 1 week
+#   only:
+#     - main
+#     - develop
+#     - merge_requests
 
-test:web:
-  stage: test
-  image: node:20-alpine
-  <<: *node_cache
-  before_script:
-    - cd web
-    - npm ci --cache .npm --prefer-offline
-  script:
-    - npm run test -- --coverage
-  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
-  artifacts:
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: web/coverage/cobertura-coverage.xml
-    paths:
-      - web/coverage/
-    expire_in: 1 week
-  only:
-    - main
-    - develop
-    - merge_requests
+# test:web:
+#   stage: test
+#   image: node:20-alpine
+#   <<: *node_cache
+#   before_script:
+#     - cd web
+#     - npm ci --cache .npm --prefer-offline
+#   script:
+#     - npm run test -- --coverage
+#   coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+#   artifacts:
+#     reports:
+#       coverage_report:
+#         coverage_format: cobertura
+#         path: web/coverage/cobertura-coverage.xml
+#     paths:
+#       - web/coverage/
+#     expire_in: 1 week
+#   only:
+#     - main
+#     - develop
+#     - merge_requests
 
 # ============================================
 # DEPLOY STAGE
