@@ -1,10 +1,4 @@
-import {
-  IconDotsVertical,
-  IconLogout,
-  IconNotification,
-  IconSettings,
-  IconUserCircle,
-} from "@tabler/icons-react"
+import { IconDotsVertical, IconLogout, IconSettings, IconUserCircle } from "@tabler/icons-react"
 import { useNavigate } from "react-router-dom"
 
 import { ModeToggle } from "@/components/mode-toggle"
@@ -92,10 +86,6 @@ export function NavUser({
               <DropdownMenuItem>
                 <IconSettings />
                 Настройки
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <IconNotification />
-                Уведомления
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

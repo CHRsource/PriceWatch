@@ -194,6 +194,37 @@ export const watchItemsAPI = {
   },
 }
 
+// API методы для sources
+export interface SourceDomain {
+  domain: string
+  has_llm_selectors: boolean
+  success_ratio_24h: number
+  avg_latency_ms: number
+  status: "ok" | "throttled" | "disabled"
+}
+
+export interface SourceDetail {
+  domain: string
+  price_selectors: string[]
+  availability_selectors: string[]
+  currency_hints: string[]
+  selectors_source: "llm" | "manual"
+  llm_confidence: number
+  last_updated: string
+}
+
+export const sourcesAPI = {
+  getAll: async () => {
+    const response = await apiClient.get<SourceDomain[]>("/sources")
+    return response.data
+  },
+
+  getByDomain: async (domain: string) => {
+    const response = await apiClient.get<SourceDetail>(`/sources/${domain}`)
+    return response.data
+  },
+}
+
 // API методы для health checks
 export const healthAPI = {
   checkHealth: async () => {

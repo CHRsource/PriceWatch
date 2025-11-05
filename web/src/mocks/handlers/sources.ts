@@ -4,26 +4,24 @@ import { http, HttpResponse } from "msw"
 const API_URL = import.meta.env.VITE_API_URL || "/api/v1"
 
 export const sourcesHandlers = [
-  // GET /sources
+  // GET /sources - Returns array directly per Swagger spec
   http.get(`${API_URL}/sources`, () => {
-    return HttpResponse.json({
-      domains: [
-        {
-          domain: "ozon.ru",
-          has_llm_selectors: true,
-          success_ratio_24h: 0.97,
-          avg_latency_ms: 1500,
-          status: "ok",
-        },
-        {
-          domain: "wildberries.ru",
-          has_llm_selectors: true,
-          success_ratio_24h: 0.95,
-          avg_latency_ms: 1800,
-          status: "ok",
-        },
-      ],
-    })
+    return HttpResponse.json([
+      {
+        domain: "ozon.ru",
+        has_llm_selectors: true,
+        success_ratio_24h: 0.97,
+        avg_latency_ms: 1500,
+        status: "ok",
+      },
+      {
+        domain: "wildberries.ru",
+        has_llm_selectors: true,
+        success_ratio_24h: 0.95,
+        avg_latency_ms: 1800,
+        status: "ok",
+      },
+    ])
   }),
 
   // GET /sources/:domain

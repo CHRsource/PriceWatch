@@ -34,12 +34,12 @@
 - **Impact**: Different paths
 - **Resolution**: Updated MSW handlers to support `/health`, `/health/ready`, and `/health/metrics` endpoints matching the Swagger spec. Added `healthAPI` methods to api.ts for programmatic health checks.
 
-### 4. **Sources - Response Structure**
+### 4. **Sources - Response Structure** ✅ RESOLVED
 
-- **Frontend**: Returns `{ domains: [...] }`
+- **Frontend**: ~~Returns `{ domains: [...] }`~~ → Now returns array directly `[...]`
 - **Swagger**: Returns array directly `[...]`
-- **Impact**: Response structure mismatch
-- **Action**: Update frontend to return array directly
+- **Impact**: ~~Response structure mismatch~~ Fixed
+- **Resolution**: Updated MSW handler to return array directly matching Swagger spec. Added `sourcesAPI` methods to api.ts with proper TypeScript interfaces (`SourceDomain[]` and `SourceDetail`).
 
 ---
 
@@ -206,4 +206,4 @@
 - **Field Name Mismatches**: 7 (2 resolved)
 - **Response Structure Differences**: 6
 - **Missing Frontend Endpoints**: 16
-- **Total Issues**: 33 (7 resolved)
+- **Total Issues**: 33 (8 resolved)
