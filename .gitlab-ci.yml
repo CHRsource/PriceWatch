@@ -177,10 +177,13 @@ variables:
           echo 'Updating repository...'
           cd $DEPLOY_PATH
           git fetch origin
+          # Сброс локальных изменений перед checkout
+          git reset --hard HEAD
+          git clean -fd
         fi
         
         # Переключение на нужную ветку/коммит
-        git checkout $CI_COMMIT_SHA
+        git checkout -f $CI_COMMIT_SHA
         
         # Установка прав на скрипт деплоя
         chmod +x deploy/scripts/deploy.sh
