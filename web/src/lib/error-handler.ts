@@ -1,5 +1,5 @@
 import { AxiosError } from "axios"
-import { type ExternalToast,toast } from "sonner"
+import { type ExternalToast, toast } from "sonner"
 
 /**
  * Centralized error handling and toast notifications
@@ -66,8 +66,10 @@ export const toastHelpers = {
 export function normalizeError(error: unknown): ApiError {
   if (error instanceof AxiosError) {
     const status = error.response?.status
-    const message = error.response?.data?.message || error.message
-    const code = error.response?.data?.code || error.code
+    // Извлекаем сообщение из error.message согласно спецификации API
+    const message =
+      error.response?.data?.error?.message || error.response?.data?.message || error.message
+    const code = error.response?.data?.error?.code || error.response?.data?.code || error.code
 
     return {
       message: message || "Произошла ошибка при выполнении запроса",

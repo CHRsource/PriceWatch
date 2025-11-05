@@ -8,7 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL || "/api/v1"
 // Per-endpoint toggles (inherit from VITE_MOCK_AUTH unless explicitly set)
 const mockAll = (import.meta.env.VITE_MOCK_AUTH ?? "true") === "true"
 const from = (key: string, fallback: boolean) => {
-  const v = (import.meta.env as any)[key] as string | undefined
+  const v = (import.meta.env as Record<string, string | undefined>)[key]
   return v === undefined ? fallback : v === "true"
 }
 
@@ -38,8 +38,9 @@ const hLogin = http.post(`${API_URL}/auth/login`, async ({ request }) => {
   const body = (await request.json()) as { email: string; password: string }
   const user = db.users.find((u) => u.email === body.email)
   if (!user || user.password !== body.password) {
+    // Согласно спецификации: "Неверный email или пароль"
     return HttpResponse.json(
-      { error: { code: "unauthorized", message: "Invalid credentials" } },
+      { error: { code: "unauthorized", message: "Неверный email или пароль" } },
       { status: 401 }
     )
   }
@@ -70,7 +71,8 @@ const hRefresh = http.post(`${API_URL}/auth/refresh`, async ({ request }) => {
 })
 
 const hLogout = http.post(`${API_URL}/auth/logout`, () => {
-  return HttpResponse.json(null, { status: 204 })
+  // Согласно спецификации: 200 с телом { message: "Успешный выход" }
+  return HttpResponse.json({ message: "Успешный выход" }, { status: 200 })
 })
 
 const hResetRequest = http.post(`${API_URL}/auth/password/reset-request`, async ({ request }) => {

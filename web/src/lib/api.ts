@@ -89,6 +89,8 @@ export const authAPI = {
   },
 
   logout: async () => {
+    // Согласно спецификации: 200 с телом { message: "Успешный выход" }
+    // Но клиент должен допускать и 204 без тела для совместимости
     await apiClient.post("/auth/logout")
   },
 
