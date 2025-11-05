@@ -1,6 +1,9 @@
 import type { ReactNode } from "react"
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
 
+import type { UserProfile } from "@/lib/api"
+import { userAPI } from "@/lib/api"
+
 interface AuthTokens {
   accessToken: string
   refreshToken: string
@@ -10,8 +13,10 @@ interface AuthContextType {
   isAuthenticated: boolean
   isInitializing: boolean
   accessToken: string | null
+  user: UserProfile | null
   login: (accessToken: string, refreshToken: string) => void
   logout: () => void
+  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -19,6 +24,17 @@ const AuthContext = createContext<AuthContextType | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isInitializing, setIsInitializing] = useState(true)
   const [tokens, setTokens] = useState<AuthTokens | null>(null)
+  const [user, setUser] = useState<UserProfile | null>(null)
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const profile = await userAPI.getProfile()
+      setUser(profile)
+    } catch (error) {
+      console.error("Failed to fetch user profile:", error)
+      setUser(null)
+    }
+  }, [])
 
   useEffect(() => {
     // Восстанавливаем токены из sessionStorage при монтировании
@@ -30,22 +46,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accessToken: savedAccessToken,
         refreshToken: savedRefreshToken,
       })
+      // Загружаем данные пользователя
+      refreshUser()
     }
 
     setIsInitializing(false)
-  }, [])
+  }, [refreshUser])
 
-  const login = useCallback((accessToken: string, refreshToken: string) => {
-    const newTokens = { accessToken, refreshToken }
-    setTokens(newTokens)
+  const login = useCallback(
+    (accessToken: string, refreshToken: string) => {
+      const newTokens = { accessToken, refreshToken }
+      setTokens(newTokens)
 
-    // Сохраняем в sessionStorage для персистентности в рамках сессии браузера
-    sessionStorage.setItem("access_token", accessToken)
-    sessionStorage.setItem("refresh_token", refreshToken)
-  }, [])
+      // Сохраняем в sessionStorage для персистентности в рамках сессии браузера
+      sessionStorage.setItem("access_token", accessToken)
+      sessionStorage.setItem("refresh_token", refreshToken)
+
+      // Загружаем данные пользователя после входа
+      refreshUser()
+    },
+    [refreshUser]
+  )
 
   const logout = useCallback(() => {
     setTokens(null)
+    setUser(null)
     sessionStorage.removeItem("access_token")
     sessionStorage.removeItem("refresh_token")
   }, [])
@@ -56,8 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: tokens !== null,
         isInitializing,
         accessToken: tokens?.accessToken ?? null,
+        user,
         login,
         logout,
+        refreshUser,
       }}
     >
       {children}

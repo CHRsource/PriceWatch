@@ -14,6 +14,7 @@ export const userHandlers = [
       user_id: user.id,
       email: user.email,
       timezone: user.timezone,
+      name: user.name,
       quotas: {
         max_watch_items: 50,
         max_manual_checks_per_day: 20,

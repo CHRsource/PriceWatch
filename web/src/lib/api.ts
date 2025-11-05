@@ -107,27 +107,54 @@ export const authAPI = {
   },
 }
 
+// API методы для пользователя
+export interface UserProfile {
+  user_id: string
+  email: string
+  timezone: string
+  name?: string
+  quotas: {
+    max_watch_items: number
+    max_manual_checks_per_day: number
+  }
+}
+
+export const userAPI = {
+  getProfile: async () => {
+    const response = await apiClient.get<UserProfile>("/me")
+    return response.data
+  },
+
+  updateProfile: async (data: { timezone?: string; name?: string }) => {
+    const response = await apiClient.patch<UserProfile>("/me", data)
+    return response.data
+  },
+
+  deleteAccount: async () => {
+    await apiClient.delete("/me")
+  },
+}
+
 // API методы для watch items
+// Updated to match Swagger spec with flat threshold fields
 export interface CreateWatchItemPayload {
   url: string
-  type: "price" | "availability"
-  threshold:
-    | { mode: "below"; value: number; currency: string }
-    | { mode: "change_pct"; percent: number }
-    | { mode: "in_stock" }
-  check_every_minutes: number
-  save_snapshots: boolean
+  domain: string
+  threshold_mode: "below" | "change_pct" | "in_stock"
+  threshold_value?: number
+  threshold_currency?: string
+  threshold_percent?: number
+  check_interval_min: number
 }
 
 export interface UpdateWatchItemPayload {
   url?: string
-  type?: "price" | "availability"
-  threshold?:
-    | { mode: "below"; value: number; currency: string }
-    | { mode: "change_pct"; percent: number }
-    | { mode: "in_stock" }
-  check_every_minutes?: number
-  save_snapshots?: boolean
+  domain?: string
+  threshold_mode?: "below" | "change_pct" | "in_stock"
+  threshold_value?: number
+  threshold_currency?: string
+  threshold_percent?: number
+  check_interval_min?: number
   status?: "active" | "paused"
 }
 

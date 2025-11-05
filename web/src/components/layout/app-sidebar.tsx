@@ -14,40 +14,50 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { useAuth } from "@/contexts/AuthContext"
 
-const data = {
-  user: {
-    name: "Иван Петров",
-    email: "ivan@example.com",
-    avatar: "/avatars/user.jpg",
+const navMain = [
+  {
+    title: "Все наблюдения",
+    url: "/dashboard",
+    icon: IconEye,
   },
-  navMain: [
-    {
-      title: "Все наблюдения",
-      url: "/dashboard",
-      icon: IconEye,
-    },
-    {
-      title: "История цен",
-      url: "/price-history",
-      icon: IconReceipt,
-    },
-    {
-      title: "Уведомления",
-      url: "/notifications",
-      icon: IconBell,
-    },
-  ],
-  navSecondary: [
-    {
-      title: "Помощь",
-      url: "/help",
-      icon: IconHelp,
-    },
-  ],
-}
+  {
+    title: "История цен",
+    url: "/price-history",
+    icon: IconReceipt,
+  },
+  {
+    title: "Уведомления",
+    url: "/notifications",
+    icon: IconBell,
+  },
+]
+
+const navSecondary = [
+  {
+    title: "Помощь",
+    url: "/help",
+    icon: IconHelp,
+  },
+]
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { user } = useAuth()
+
+  // Формируем данные пользователя для NavUser
+  const userData = user
+    ? {
+        name: user.name || user.email.split("@")[0],
+        email: user.email,
+        avatar: "/avatars/user.jpg",
+      }
+    : {
+        name: "Гость",
+        email: "",
+        avatar: "/avatars/user.jpg",
+      }
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
@@ -63,11 +73,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
+        <NavMain items={navMain} />
+        <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={userData} />
       </SidebarFooter>
     </Sidebar>
   )

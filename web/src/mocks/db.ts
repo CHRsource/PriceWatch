@@ -6,6 +6,7 @@ export interface User {
   email: string
   password: string
   timezone: string
+  name?: string
 }
 
 export type Threshold =
