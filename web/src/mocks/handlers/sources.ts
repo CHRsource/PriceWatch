@@ -81,11 +81,48 @@ export const sourcesHandlers = [
 
   // GET /health
   http.get(`${API_URL}/health`, () => {
-    return HttpResponse.json({ status: "ok" })
+    return HttpResponse.json({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      uptime: Math.floor(performance.now() / 1000),
+    })
   }),
 
-  // GET /ready
-  http.get(`${API_URL}/ready`, () => {
-    return HttpResponse.json({ status: "ready" })
+  // GET /health/ready
+  http.get(`${API_URL}/health/ready`, () => {
+    return HttpResponse.json({
+      status: "ready",
+      checks: {
+        database: "ok",
+        redis: "ok",
+      },
+      timestamp: new Date().toISOString(),
+    })
+  }),
+
+  // GET /health/metrics (Prometheus format)
+  http.get(`${API_URL}/health/metrics`, () => {
+    const metrics = `# HELP app_info Application information
+# TYPE app_info gauge
+app_info{version="1.0.0"} 1
+
+# HELP http_requests_total Total HTTP requests
+# TYPE http_requests_total counter
+http_requests_total 1234
+
+# HELP http_request_duration_seconds HTTP request duration
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{le="0.1"} 100
+http_request_duration_seconds_bucket{le="0.5"} 200
+http_request_duration_seconds_bucket{le="1"} 250
+http_request_duration_seconds_bucket{le="+Inf"} 300
+http_request_duration_seconds_sum 150.5
+http_request_duration_seconds_count 300
+`
+    return new HttpResponse(metrics, {
+      headers: {
+        "Content-Type": "text/plain; version=0.0.4",
+      },
+    })
   }),
 ]

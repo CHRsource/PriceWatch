@@ -1,14 +1,43 @@
 import { IconPlus } from "@tabler/icons-react"
+import { useEffect } from "react"
 
 import { EmptyState } from "@/components/feedback/empty-state"
 import { ErrorState } from "@/components/feedback/error-state"
 import { TableSkeleton } from "@/components/feedback/table-skeleton"
 import { SectionCards } from "@/components/section-cards"
 import { CreateItemDialog, useWatchItems, WatchItemsTable } from "@/features/watch-items"
+import { healthAPI } from "@/lib/api"
 
 export default function Dashboard() {
   // Используем реальный API через TanStack Query
   const { data, isLoading, isError, error, refetch } = useWatchItems()
+
+  // Health check в DEV режиме
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      const checkHealth = async () => {
+        try {
+          const [health, readiness] = await Promise.all([
+            healthAPI.checkHealth(),
+            healthAPI.checkReadiness(),
+          ])
+
+          console.group("🏥 System Health Check")
+          console.log("Health:", health)
+          console.log("Readiness:", readiness)
+          console.log(
+            "Status:",
+            readiness.status === "ok" ? "✅ All systems operational" : "⚠️ System degraded"
+          )
+          console.groupEnd()
+        } catch (error) {
+          console.error("❌ Health check failed:", error)
+        }
+      }
+
+      checkHealth()
+    }
+  }, [])
 
   return (
     <>

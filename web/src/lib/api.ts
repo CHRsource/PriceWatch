@@ -164,3 +164,23 @@ export const watchItemsAPI = {
     return response.data
   },
 }
+
+// API методы для health checks
+export const healthAPI = {
+  checkHealth: async () => {
+    const response = await apiClient.get("/health")
+    return response.data
+  },
+
+  checkReadiness: async () => {
+    const response = await apiClient.get("/health/ready")
+    return response.data
+  },
+
+  getMetrics: async () => {
+    const response = await apiClient.get("/health/metrics", {
+      responseType: "text",
+    })
+    return response.data
+  },
+}
