@@ -155,19 +155,12 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                               itemId={item.id}
                               defaultValues={{
                                 url: item.url,
-                                type: item.type,
-                                thresholdMode: item.threshold.mode,
-                                thresholdValue:
-                                  item.threshold.mode === "below" && "value" in item.threshold
-                                    ? item.threshold.value
-                                    : undefined,
-                                thresholdPercent:
-                                  item.threshold.mode === "change_pct" &&
-                                  "percent" in item.threshold
-                                    ? item.threshold.percent
-                                    : undefined,
-                                checkIntervalMin: item.check_every_minutes,
-                                saveSnapshots: item.save_snapshots,
+                                type: item.threshold_mode === "in_stock" ? "availability" : "price",
+                                thresholdMode: item.threshold_mode,
+                                thresholdValue: item.threshold_value,
+                                thresholdPercent: item.threshold_percent,
+                                checkIntervalMin: item.check_interval_min,
+                                saveSnapshots: true,
                               }}
                               trigger={
                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
@@ -253,12 +246,17 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                         <div className="flex flex-col gap-1 pt-2">
                           <span className="text-xs text-muted-foreground">Условие:</span>
                           <div className="text-sm font-medium tabular-nums text-muted-foreground">
-                            {item.threshold.mode === "below" && "value" in item.threshold && (
-                              <>&lt; {item.threshold.value.toLocaleString("ru-RU")} ₽</>
+                            {item.threshold_mode === "below" && item.threshold_value && (
+                              <>
+                                &lt; {item.threshold_value.toLocaleString("ru-RU")}{" "}
+                                {item.threshold_currency || "₽"}
+                              </>
                             )}
-                            {item.threshold.mode === "change_pct" &&
-                              "percent" in item.threshold && <>≥ {item.threshold.percent}%</>}
-                            {item.threshold.mode === "in_stock" && <>Наличие товара</>}
+                            {item.threshold_mode === "change_pct" && item.threshold_percent && (
+                              <>≥ {item.threshold_percent}%</>
+                            )}
+                            {item.threshold_mode === "in_stock" && <>Наличие товара</>}
+                            {!item.threshold_mode && <>—</>}
                           </div>
                         </div>
                       </div>

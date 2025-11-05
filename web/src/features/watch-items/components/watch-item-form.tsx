@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { IconHelp, IconInfoCircle } from "@tabler/icons-react"
+import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -11,14 +12,19 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 // Схема для валидации формы
 const watchItemFormSchema = z
   .object({
-    url: z.string().url("Введите корректный URL"),
+    url: z.string().min(1, "URL обязателен"),
     type: z.enum(["price", "availability"], {
       message: "Выберите тип отслеживания",
     }),
     thresholdMode: z.enum(["below", "change_pct", "in_stock"]),
-    thresholdValue: z.number().min(0, "Цена не может быть отрицательной").optional(),
-    thresholdPercent: z.number().min(1, "Минимум 1%").max(100, "Максимум 100%").optional(),
-    thresholdAbsolute: z.number().min(1, "Минимум 1 рубль").optional(),
+    thresholdValue: z.number().min(0, "Цена не может быть отрицательной").optional().nullable(),
+    thresholdPercent: z
+      .number()
+      .min(1, "Минимум 1%")
+      .max(100, "Максимум 100%")
+      .optional()
+      .nullable(),
+    thresholdAbsolute: z.number().min(1, "Минимум 1 рубль").optional().nullable(),
     checkIntervalMin: z
       .number()
       .min(30, "Минимум 30 минут")
@@ -27,8 +33,20 @@ const watchItemFormSchema = z
   })
   .refine(
     (data) => {
-      if (data.thresholdMode === "below" && !data.thresholdValue) return false
-      if (data.thresholdMode === "change_pct" && !data.thresholdPercent) return false
+      if (data.thresholdMode === "below") {
+        return (
+          data.thresholdValue !== undefined &&
+          data.thresholdValue !== null &&
+          data.thresholdValue >= 0
+        )
+      }
+      if (data.thresholdMode === "change_pct") {
+        return (
+          data.thresholdPercent !== undefined &&
+          data.thresholdPercent !== null &&
+          data.thresholdPercent >= 1
+        )
+      }
       return true
     },
     {
@@ -51,6 +69,7 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
     handleSubmit,
     watch,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<WatchItemFormData>({
     resolver: zodResolver(watchItemFormSchema),
@@ -59,6 +78,8 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
       thresholdMode: "below",
       checkIntervalMin: 180,
       saveSnapshots: true,
+      thresholdValue: undefined,
+      thresholdPercent: undefined,
       ...defaultValues,
     },
   })
@@ -66,8 +87,29 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
   const type = watch("type")
   const thresholdMode = watch("thresholdMode")
 
+  // Обновляем форму при изменении defaultValues (для редактирования)
+  useEffect(() => {
+    if (defaultValues) {
+      reset({
+        type: "price",
+        thresholdMode: "below",
+        checkIntervalMin: 180,
+        saveSnapshots: true,
+        thresholdValue: undefined,
+        thresholdPercent: undefined,
+        ...defaultValues,
+      })
+    }
+  }, [defaultValues, reset])
+
+  const onFormSubmit = (data: WatchItemFormData) => {
+    console.log("Form submitted with data:", data)
+    console.log("Form errors:", errors)
+    onSubmit(data)
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-6">
       <FieldGroup className="gap-4">
         {/* URL */}
         <Field>
@@ -156,7 +198,9 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
                   step="0.01"
                   min="0"
                   placeholder="27990"
-                  {...register("thresholdValue", { valueAsNumber: true })}
+                  {...register("thresholdValue", {
+                    setValueAs: (v) => (v === "" ? undefined : parseFloat(v)),
+                  })}
                 />
                 {errors.thresholdValue && <FieldError>{errors.thresholdValue.message}</FieldError>}
               </Field>
@@ -171,7 +215,9 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
                   min="1"
                   max="100"
                   placeholder="10"
-                  {...register("thresholdPercent", { valueAsNumber: true })}
+                  {...register("thresholdPercent", {
+                    setValueAs: (v) => (v === "" ? undefined : parseFloat(v)),
+                  })}
                 />
                 {errors.thresholdPercent && (
                   <FieldError>{errors.thresholdPercent.message}</FieldError>
@@ -224,6 +270,21 @@ export function WatchItemForm({ defaultValues, onSubmit, isLoading }: WatchItemF
           <FieldDescription>Полезно для анализа и отладки</FieldDescription>
         </Field>
       </FieldGroup>
+
+      {Object.keys(errors).length > 0 && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
+          <div className="text-sm text-red-900 dark:text-red-100">
+            <strong>Ошибки валидации:</strong>
+            <ul className="mt-2 list-disc pl-5">
+              {Object.entries(errors).map(([key, error]) => (
+                <li key={key}>
+                  {key}: {error?.message?.toString() || "Неизвестная ошибка"}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       <div className="flex justify-end gap-2">
         <Button type="submit" disabled={isLoading}>

@@ -6,23 +6,29 @@ import { db } from "../db"
 
 type CreateWatchItemPayload = {
   url: string
-  type: WatchItem["type"]
-  threshold: Threshold
-  check_every_minutes: number
-  save_snapshots: boolean
+  domain: string
+  threshold_mode: "below" | "change_pct" | "in_stock"
+  threshold_value?: number
+  threshold_currency?: string
+  threshold_percent?: number
+  check_interval_min: number
 }
 
-type UpdateWatchItemPayload = Partial<
-  Pick<
-    WatchItem,
-    "url" | "type" | "threshold" | "check_every_minutes" | "save_snapshots" | "status"
-  >
->
+type UpdateWatchItemPayload = {
+  url?: string
+  domain?: string
+  threshold_mode?: "below" | "change_pct" | "in_stock"
+  threshold_value?: number
+  threshold_currency?: string
+  threshold_percent?: number
+  check_interval_min?: number
+  status?: "active" | "paused"
+}
 
 const API_URL = import.meta.env.VITE_API_URL || "/api/v1"
 
-// Вспомогательная функция для добавления display полей к WatchItem
-// В реальном API это бы делал сервер, добавляя данные из истории цен
+// Вспомогательная функция для преобразования внутреннего формата в API формат
+// и добавления display полей
 function enrichWatchItem(item: WatchItem) {
   const history = db.getPriceHistory(item.id, "raw")
   const lastPoint = history[history.length - 1]
@@ -35,8 +41,37 @@ function enrichWatchItem(item: WatchItem) {
       ? "Товар с Wildberries"
       : `Товар с ${item.domain}`
 
+  // Преобразуем вложенный threshold в плоский формат API
+  const flatThreshold: {
+    threshold_mode: "below" | "change_pct" | "in_stock"
+    threshold_value?: number
+    threshold_currency?: string
+    threshold_percent?: number
+  } =
+    item.threshold.mode === "below"
+      ? {
+          threshold_mode: "below",
+          threshold_value: item.threshold.value,
+          threshold_currency: item.threshold.currency,
+        }
+      : item.threshold.mode === "change_pct"
+        ? {
+            threshold_mode: "change_pct",
+            threshold_percent: item.threshold.percent,
+          }
+        : { threshold_mode: "in_stock" }
+
   return {
-    ...item,
+    id: item.id,
+    url: item.url,
+    domain: item.domain,
+    ...flatThreshold,
+    check_interval_min: item.check_every_minutes,
+    status: item.status,
+    created_at: item.created_at,
+    updated_at: item.updated_at,
+    last_checked_at: item.last_checked_at,
+    // Display fields
     productName,
     currentPrice: lastPoint?.price,
     previousPrice: previousPoint?.price || lastPoint?.price,
@@ -74,8 +109,42 @@ export const watchItemsHandlers = [
   http.post(`${API_URL}/watch-items`, async ({ request }) => {
     const body = (await request.json()) as CreateWatchItemPayload
 
-    const item = db.createWatchItem(body)
-    return HttpResponse.json(item, { status: 201 })
+    // Transform new API format to internal format
+    let threshold: Threshold
+    if (body.threshold_mode === "below") {
+      threshold = {
+        mode: "below",
+        value: body.threshold_value!,
+        currency: body.threshold_currency || "RUB",
+      }
+    } else if (body.threshold_mode === "change_pct") {
+      threshold = {
+        mode: "change_pct",
+        percent: body.threshold_percent!,
+      }
+    } else {
+      threshold = { mode: "in_stock" }
+    }
+
+    // Determine type from threshold_mode
+    const type: WatchItem["type"] = body.threshold_mode === "in_stock" ? "availability" : "price"
+
+    const item = db.createWatchItem({
+      url: body.url,
+      type,
+      threshold,
+      check_every_minutes: body.check_interval_min,
+      save_snapshots: true, // Default value since it's not in the new spec
+    })
+
+    // Generate initial price history for new items
+    if (type === "price") {
+      const initialPrice = body.threshold_mode === "below" ? body.threshold_value! * 1.2 : 10000
+      db.generatePriceHistory(item.id, initialPrice, initialPrice, 1)
+    }
+
+    // Enrich the response with display fields
+    return HttpResponse.json(enrichWatchItem(item), { status: 201 })
   }),
 
   // GET /watch-items/:id
@@ -104,8 +173,39 @@ export const watchItemsHandlers = [
       )
     }
 
-    Object.assign(item, body, { updated_at: new Date().toISOString() })
-    return HttpResponse.json(item)
+    // Transform new API format to internal format
+    const updates: Partial<WatchItem> = {
+      updated_at: new Date().toISOString(),
+    }
+
+    if (body.url) updates.url = body.url
+    if (body.domain) updates.domain = body.domain
+    if (body.status) updates.status = body.status
+    if (body.check_interval_min) updates.check_every_minutes = body.check_interval_min
+
+    if (body.threshold_mode) {
+      if (body.threshold_mode === "below") {
+        updates.threshold = {
+          mode: "below",
+          value: body.threshold_value!,
+          currency: body.threshold_currency || "RUB",
+        }
+        updates.type = "price"
+      } else if (body.threshold_mode === "change_pct") {
+        updates.threshold = {
+          mode: "change_pct",
+          percent: body.threshold_percent!,
+        }
+        updates.type = "price"
+      } else {
+        updates.threshold = { mode: "in_stock" }
+        updates.type = "availability"
+      }
+    }
+
+    Object.assign(item, updates)
+    // Enrich the response with display fields
+    return HttpResponse.json(enrichWatchItem(item))
   }),
 
   // DELETE /watch-items/:id

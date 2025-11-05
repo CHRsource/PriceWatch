@@ -21,10 +21,4 @@ export {
   watchItemsKeys,
 } from "./hooks/use-watch-items"
 // Экспортируем типы из централизованной схемы
-export {
-  type WatchItem,
-  type WatchItemDisplay,
-  watchItemSchema,
-  thresholdSchema,
-  type Threshold,
-} from "@/lib/schemas/watch-item"
+export { type WatchItem, type WatchItemDisplay, watchItemSchema } from "@/lib/schemas/watch-item"

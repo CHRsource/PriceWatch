@@ -1,34 +1,18 @@
 import { z } from "zod"
 
-// Схема порога согласно API спецификации (api.md)
-export const thresholdSchema = z.discriminatedUnion("mode", [
-  z.object({
-    mode: z.literal("below"),
-    value: z.number(),
-    currency: z.string(),
-  }),
-  z.object({
-    mode: z.literal("change_pct"),
-    percent: z.number(),
-  }),
-  z.object({
-    mode: z.literal("in_stock"),
-  }),
-])
-
-export type Threshold = z.infer<typeof thresholdSchema>
-
-// Основная схема WatchItem согласно API спецификации (api.md)
+// Схема WatchItem согласно новой API спецификации (плоский формат)
 export const watchItemSchema = z.object({
   id: z.string(),
   url: z.string(),
   domain: z.string(),
-  type: z.enum(["price", "availability"]),
-  threshold: thresholdSchema,
-  check_every_minutes: z.number(),
-  save_snapshots: z.boolean(),
+  threshold_mode: z.enum(["below", "change_pct", "in_stock"]),
+  threshold_value: z.number().optional(),
+  threshold_currency: z.string().optional(),
+  threshold_percent: z.number().optional(),
+  check_interval_min: z.number(),
   status: z.enum(["active", "paused"]),
-  tags: z.array(z.string()).optional(), // В MVP не используется
+  reference_price: z.number().nullable().optional(),
+  reference_price_updated_at: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
   last_checked_at: z.string().nullable(),

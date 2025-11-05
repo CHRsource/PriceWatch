@@ -28,7 +28,8 @@ export function TableCellViewer({ item }: { item: WatchItemDisplay }) {
         <DrawerHeader className="gap-1">
           <DrawerTitle>{item.productName || "Наблюдение за товаром"}</DrawerTitle>
           <DrawerDescription>
-            {item.domain} • {item.type === "price" ? "Отслеживание цены" : "Отслеживание наличия"}
+            {item.domain} •{" "}
+            {item.threshold_mode === "in_stock" ? "Отслеживание наличия" : "Отслеживание цены"}
           </DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-4 text-sm">
@@ -47,7 +48,7 @@ export function TableCellViewer({ item }: { item: WatchItemDisplay }) {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Тип</Label>
-                <p className="text-sm">{item.type === "price" ? "Цена" : "Наличие"}</p>
+                <p className="text-sm">{item.threshold_mode === "in_stock" ? "Наличие" : "Цена"}</p>
               </div>
             </div>
 
@@ -60,7 +61,7 @@ export function TableCellViewer({ item }: { item: WatchItemDisplay }) {
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Интервал проверки</Label>
-                <p className="text-sm">{item.check_every_minutes} мин</p>
+                <p className="text-sm">{item.check_interval_min} мин</p>
               </div>
             </div>
 
@@ -96,17 +97,15 @@ export function TableCellViewer({ item }: { item: WatchItemDisplay }) {
 
             <div>
               <Label className="text-xs text-muted-foreground">Условие уведомления</Label>
-              {item.threshold?.mode === "below" && (
+              {item.threshold_mode === "below" && item.threshold_value && (
                 <p className="text-sm">
-                  Цена ниже {item.threshold.value} {item.threshold.currency}
+                  Цена ниже {item.threshold_value} {item.threshold_currency || "RUB"}
                 </p>
               )}
-              {item.threshold?.mode === "change_pct" && (
-                <p className="text-sm">Изменение на {item.threshold.percent}%</p>
+              {item.threshold_mode === "change_pct" && item.threshold_percent && (
+                <p className="text-sm">Изменение на {item.threshold_percent}%</p>
               )}
-              {item.threshold?.mode === "in_stock" && (
-                <p className="text-sm">Появление в наличии</p>
-              )}
+              {item.threshold_mode === "in_stock" && <p className="text-sm">Появление в наличии</p>}
             </div>
 
             <Separator />

@@ -117,15 +117,17 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
     id: "threshold",
     header: "Условие",
     cell: ({ row }) => {
-      const threshold = row.original.threshold
+      const item = row.original
       let label = ""
 
-      if (threshold.mode === "below" && "value" in threshold) {
-        label = `< ${threshold.value.toLocaleString("ru-RU")} ₽`
-      } else if (threshold.mode === "change_pct" && "percent" in threshold) {
-        label = `Изменение ≥ ${threshold.percent}%`
-      } else if (threshold.mode === "in_stock") {
+      if (item.threshold_mode === "below" && item.threshold_value) {
+        label = `< ${item.threshold_value.toLocaleString("ru-RU")} ${item.threshold_currency || "₽"}`
+      } else if (item.threshold_mode === "change_pct" && item.threshold_percent) {
+        label = `Изменение ≥ ${item.threshold_percent}%`
+      } else if (item.threshold_mode === "in_stock") {
         label = "Появление в наличии"
+      } else {
+        label = "—"
       }
 
       return (
@@ -251,19 +253,12 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
               itemId={row.original.id}
               defaultValues={{
                 url: row.original.url,
-                type: row.original.type,
-                thresholdMode: row.original.threshold.mode,
-                thresholdValue:
-                  row.original.threshold.mode === "below" && "value" in row.original.threshold
-                    ? row.original.threshold.value
-                    : undefined,
-                thresholdPercent:
-                  row.original.threshold.mode === "change_pct" &&
-                  "percent" in row.original.threshold
-                    ? row.original.threshold.percent
-                    : undefined,
-                checkIntervalMin: row.original.check_every_minutes,
-                saveSnapshots: row.original.save_snapshots,
+                type: row.original.threshold_mode === "in_stock" ? "availability" : "price",
+                thresholdMode: row.original.threshold_mode,
+                thresholdValue: row.original.threshold_value,
+                thresholdPercent: row.original.threshold_percent,
+                checkIntervalMin: row.original.check_interval_min,
+                saveSnapshots: true,
               }}
               trigger={
                 <DropdownMenuItem onSelect={(e) => e.preventDefault()}>

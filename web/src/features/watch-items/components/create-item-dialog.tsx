@@ -21,18 +21,25 @@ export function CreateItemDialog() {
   const createMutation = useCreateWatchItem()
 
   const handleSubmit = (data: WatchItemFormData) => {
+    // Extract domain from URL
+    const url = new URL(data.url)
+    const domain = url.hostname.replace(/^www\./, "")
+
     const payload: CreateWatchItemPayload = {
       url: data.url,
-      type: data.type,
-      threshold:
-        data.thresholdMode === "below"
-          ? { mode: "below", value: data.thresholdValue!, currency: "RUB" }
-          : data.thresholdMode === "change_pct"
-            ? { mode: "change_pct", percent: data.thresholdPercent! }
-            : { mode: "in_stock" },
-      check_every_minutes: data.checkIntervalMin,
-      save_snapshots: data.saveSnapshots,
+      domain,
+      threshold_mode: data.thresholdMode,
+      check_interval_min: data.checkIntervalMin,
     }
+
+    // Add threshold-specific fields based on mode
+    if (data.thresholdMode === "below") {
+      payload.threshold_value = data.thresholdValue!
+      payload.threshold_currency = "RUB"
+    } else if (data.thresholdMode === "change_pct") {
+      payload.threshold_percent = data.thresholdPercent!
+    }
+    // in_stock mode doesn't need additional fields
 
     createMutation.mutate(payload, {
       onSuccess: () => {

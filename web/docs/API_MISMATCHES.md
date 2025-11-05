@@ -1,5 +1,16 @@
 # API Mismatches: Swagger Spec vs Frontend Handlers
 
+**Last Updated**: November 5, 2025
+
+**Recent Changes**:
+
+- ✅ Watch Items API fully aligned with Swagger spec (flat threshold fields, domain extraction)
+- ✅ Frontend schemas and components updated to use flat format throughout
+- ✅ Mock handlers transform internal DB format to API format
+- ✅ All Priority 1 breaking changes resolved
+
+---
+
 ## 🔴 Critical Mismatches
 
 ### 1. **Auth - Password Verify Code Endpoint** ✅ RESOLVED
@@ -34,7 +45,7 @@
 
 ## ⚠️ Field Name Mismatches
 
-### 5. **Watch Items - Create/Update Fields**
+### 5. **Watch Items - Create/Update Fields** ✅ RESOLVED
 
 #### Swagger uses:
 
@@ -44,29 +55,16 @@
 - `threshold_percent` (number)
 - `check_interval_min` (number, 5-1440)
 
-#### Frontend uses:
+#### Frontend now uses (aligned with Swagger):
 
-- `type` (instead of threshold_mode)
-- `threshold` (object containing all threshold data)
-- `check_every_minutes` (instead of check_interval_min)
-- `save_snapshots` (boolean - not in Swagger)
+- `threshold_mode` (enum: "below", "change_pct", "in_stock")
+- `threshold_value` (number, optional)
+- `threshold_currency` (string, optional)
+- `threshold_percent` (number, optional)
+- `check_interval_min` (number)
+- `domain` (string, extracted from URL)
 
-**Example Frontend Payload:**
-
-```typescript
-{
-  url: string,
-  type: "price" | "availability",
-  threshold: {
-    mode: "below" | "change_pct",
-    value?: number,
-    currency?: string,
-    percent?: number
-  },
-  check_every_minutes: number,
-  save_snapshots: boolean
-}
-```
+**Resolution**: Updated frontend API client, create/edit dialogs, and mock handlers to use flat threshold fields matching the Swagger specification. The `save_snapshots` field was removed as it's not in the spec.
 
 **Example Swagger Payload:**
 
@@ -82,11 +80,11 @@
 }
 ```
 
-### 6. **Watch Items - Missing Domain Field**
+### 6. **Watch Items - Missing Domain Field** ✅ RESOLVED
 
 - **Swagger**: Requires `domain` field in create request
-- **Frontend**: Does not include `domain` field
-- **Action**: Add domain extraction or field to frontend
+- **Frontend**: Now extracts domain from URL automatically
+- **Resolution**: Frontend now extracts domain from the URL hostname (removing www. prefix) and includes it in create/update payloads
 
 ### 7. **Watch Items - Status Field**
 
@@ -179,7 +177,7 @@
 
 ## 🔧 Recommended Actions
 
-### Priority 1 (Breaking Changes)
+### Priority 1 (Breaking Changes) ✅ ALL RESOLVED
 
 1. ✅ Align watch-items create/update payload structure
 2. ✅ Fix sources response structure (remove wrapper object)
@@ -204,8 +202,8 @@
 
 ## Summary Statistics
 
-- **Critical Mismatches**: 3 (1 resolved)
-- **Field Name Mismatches**: 7
+- **Critical Mismatches**: 4 (4 resolved) ✅
+- **Field Name Mismatches**: 7 (2 resolved)
 - **Response Structure Differences**: 6
 - **Missing Frontend Endpoints**: 16
-- **Total Issues**: 32 (1 resolved)
+- **Total Issues**: 33 (7 resolved)

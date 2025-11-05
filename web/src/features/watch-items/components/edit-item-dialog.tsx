@@ -27,18 +27,35 @@ export function EditItemDialog({ itemId, defaultValues, trigger }: EditItemDialo
   const updateMutation = useUpdateWatchItem()
 
   const handleSubmit = (data: WatchItemFormData) => {
+    // Extract domain from URL if URL is provided
+    let domain: string | undefined
+    if (data.url) {
+      try {
+        const url = new URL(data.url)
+        domain = url.hostname.replace(/^www\./, "")
+      } catch {
+        // Invalid URL, let the API handle validation
+      }
+    }
+
     const payload: UpdateWatchItemPayload = {
       url: data.url,
-      type: data.type,
-      threshold:
-        data.thresholdMode === "below"
-          ? { mode: "below", value: data.thresholdValue!, currency: "RUB" }
-          : data.thresholdMode === "change_pct"
-            ? { mode: "change_pct", percent: data.thresholdPercent! }
-            : { mode: "in_stock" },
-      check_every_minutes: data.checkIntervalMin,
-      save_snapshots: data.saveSnapshots,
+      threshold_mode: data.thresholdMode,
+      check_interval_min: data.checkIntervalMin,
     }
+
+    if (domain) {
+      payload.domain = domain
+    }
+
+    // Add threshold-specific fields based on mode
+    if (data.thresholdMode === "below") {
+      payload.threshold_value = data.thresholdValue!
+      payload.threshold_currency = "RUB"
+    } else if (data.thresholdMode === "change_pct") {
+      payload.threshold_percent = data.thresholdPercent!
+    }
+    // in_stock mode doesn't need additional fields
 
     updateMutation.mutate(
       { id: itemId, payload },
