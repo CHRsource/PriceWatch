@@ -78,7 +78,7 @@ restore_backup() {
     log_info "Restoring from: $LATEST_BACKUP"
     
     # Остановка контейнеров
-    docker-compose down
+    docker compose down
     
     # Восстановление volumes
     docker run --rm \
@@ -92,7 +92,7 @@ restore_backup() {
         alpine sh -c "cd /data && tar xzf /backup/redis_data.tar.gz"
     
     # Запуск контейнеров
-    docker-compose up -d
+    docker compose up -d
     
     log_info "Restore completed"
 }
@@ -140,15 +140,15 @@ deploy() {
     # Сборка образов на сервере
     log_info "Building Docker images..."
     export IMAGE_TAG
-    docker-compose build --no-cache
+    docker compose build --no-cache
     
     # Остановка старых контейнеров
     log_info "Stopping old containers..."
-    docker-compose down
+    docker compose down
     
     # Запуск новых контейнеров
     log_info "Starting new containers..."
-    docker-compose up -d
+    docker compose up -d
     
     # Проверка здоровья
     if ! health_check; then
