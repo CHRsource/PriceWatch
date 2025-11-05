@@ -1,7 +1,13 @@
 import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { NotificationController } from "./notification.controller";
+import { NotificationService } from "./notification.service";
+import { Notification, NotificationPreferences } from "./entities";
 
 @Module({
-  // TODO: Реализовать модуль уведомлений
-  // См. api/TASK.md - Приоритет 4
+  imports: [TypeOrmModule.forFeature([Notification, NotificationPreferences])],
+  controllers: [NotificationController],
+  providers: [NotificationService],
+  exports: [NotificationService],
 })
 export class NotificationModule {}
