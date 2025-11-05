@@ -128,7 +128,10 @@ export class NotificationController {
     description: "Обновленные настройки",
     type: NotificationPreferencesDto,
   })
-  async updatePreferences(@Request() req: any, @Body() dto: UpdatePreferencesDto) {
+  async updatePreferences(
+    @Request() req: any,
+    @Body() dto: UpdatePreferencesDto,
+  ) {
     return this.notificationService.updatePreferences(req.user.userId, dto);
   }
 
