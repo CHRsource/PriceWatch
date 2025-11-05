@@ -1,5 +1,6 @@
 // src/modules/extractor/llm-client/llm-client.service.ts
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { HttpService } from "@nestjs/axios";
 import { firstValueFrom } from "rxjs";
 import { DryRunRequest } from "../extractor.types";
@@ -28,9 +29,17 @@ interface PythonExtractorError {
 @Injectable()
 export class LlmClientService {
   private readonly logger = new Logger(LlmClientService.name);
-  private readonly pythonServiceUrl = "http://localhost:8000";
+  private readonly pythonServiceUrl: string;
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
+  ) {
+    this.pythonServiceUrl = this.configService.get<string>(
+      "app.pythonServiceUrl",
+      "http://localhost:8000",
+    );
+  }
 
   async dryRun(request: DryRunRequest): Promise<PythonExtractorResponse> {
     try {

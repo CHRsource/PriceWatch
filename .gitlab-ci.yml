@@ -1,0 +1,239 @@
+# GitLab CI/CD Configuration for PriceWatch
+# Безопасный деплой с использованием Docker Compose
+
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  # Версия образов будет основана на коммите
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+  # Путь на сервере (настраивается через CI/CD Variables)
+  DEPLOY_PATH: /opt/PriceWatch
+
+# Кэширование для ускорения сборки
+.node_cache: &node_cache
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+
+# ============================================
+# BUILD STAGE (опционально, если используется Docker Registry)
+# ============================================
+# Закомментировано, так как сборка происходит на сервере
+# Раскомментируйте, если хотите использовать Docker Registry
+
+# build:api:
+#   stage: build
+#   image: docker:24-dind
+#   services:
+#     - docker:24-dind
+#   before_script:
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#   script:
+#     - cd api
+#     - docker build -t $CI_REGISTRY_IMAGE/api:$IMAGE_TAG -t $CI_REGISTRY_IMAGE/api:latest .
+#     - docker push $CI_REGISTRY_IMAGE/api:$IMAGE_TAG
+#     - docker push $CI_REGISTRY_IMAGE/api:latest
+#   only:
+#     - main
+#     - develop
+#     - tags
+
+# build:web:
+#   stage: build
+#   image: docker:24-dind
+#   services:
+#     - docker:24-dind
+#   before_script:
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#   script:
+#     - cd web
+#     - docker build -t $CI_REGISTRY_IMAGE/web:$IMAGE_TAG -t $CI_REGISTRY_IMAGE/web:latest .
+#     - docker push $CI_REGISTRY_IMAGE/web:$IMAGE_TAG
+#     - docker push $CI_REGISTRY_IMAGE/web:latest
+#   only:
+#     - main
+#     - develop
+#     - tags
+
+# build:worker:
+#   stage: build
+#   image: docker:24-dind
+#   services:
+#     - docker:24-dind
+#   before_script:
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#   script:
+#     - cd worker
+#     - docker build -t $CI_REGISTRY_IMAGE/worker:$IMAGE_TAG -t $CI_REGISTRY_IMAGE/worker:latest .
+#     - docker push $CI_REGISTRY_IMAGE/worker:$IMAGE_TAG
+#     - docker push $CI_REGISTRY_IMAGE/worker:latest
+#   only:
+#     - main
+#     - develop
+#     - tags
+
+# ============================================
+# TEST STAGE
+# ============================================
+
+test:api:
+  stage: test
+  image: node:20-alpine
+  <<: *node_cache
+  services:
+    - postgres:16-alpine
+    - redis:7-alpine
+  variables:
+    POSTGRES_DB: pricewatch_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_USERNAME: postgres
+    DB_PASSWORD: postgres
+    DB_DATABASE: pricewatch_test
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    NODE_ENV: test
+    JWT_SECRET: test-secret-key
+  before_script:
+    - cd api
+    - npm ci --cache .npm --prefer-offline
+  script:
+    - npm run test
+    - npm run test:e2e
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: api/coverage/cobertura-coverage.xml
+    paths:
+      - api/coverage/
+    expire_in: 1 week
+  only:
+    - main
+    - develop
+    - merge_requests
+
+test:web:
+  stage: test
+  image: node:20-alpine
+  <<: *node_cache
+  before_script:
+    - cd web
+    - npm ci --cache .npm --prefer-offline
+  script:
+    - npm run test -- --coverage
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: web/coverage/cobertura-coverage.xml
+    paths:
+      - web/coverage/
+    expire_in: 1 week
+  only:
+    - main
+    - develop
+    - merge_requests
+
+# ============================================
+# DEPLOY STAGE
+# ============================================
+
+.deploy_template: &deploy_template
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    # Установка необходимых инструментов
+    - apk add --no-cache openssh-client git
+    # Настройка SSH
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    # Клонирование или обновление репозитория на сервере
+    - |
+      ssh $SSH_USER@$SSH_HOST "
+        if [ ! -d $DEPLOY_PATH/.git ]; then
+          echo 'Cloning repository...'
+          git clone $CI_REPOSITORY_URL $DEPLOY_PATH
+          cd $DEPLOY_PATH
+        else
+          echo 'Updating repository...'
+          cd $DEPLOY_PATH
+          git fetch origin
+        fi
+        
+        # Переключение на нужную ветку/коммит
+        git checkout $CI_COMMIT_SHA
+        
+        # Установка прав на скрипт деплоя
+        chmod +x deploy/scripts/deploy.sh
+        
+        # Запуск деплоя
+        ./deploy/scripts/deploy.sh $ENVIRONMENT $CI_COMMIT_SHORT_SHA
+      "
+  only:
+    - main
+    - tags
+
+deploy:staging:
+  <<: *deploy_template
+  variables:
+    ENVIRONMENT: staging
+  environment:
+    name: staging
+    url: https://staging.pricewatch.example.com
+  only:
+    - develop
+  when: manual
+
+deploy:production:
+  <<: *deploy_template
+  variables:
+    ENVIRONMENT: production
+  environment:
+    name: production
+    url: https://pricewatch.example.com
+  only:
+    - main
+    - tags
+  when: manual
+
+# ============================================
+# ROLLBACK (опционально)
+# ============================================
+
+rollback:production:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+  script:
+    - ssh $SSH_USER@$SSH_HOST "cd $DEPLOY_PATH && ./deploy.sh rollback"
+  environment:
+    name: production
+  only:
+    - main
+    - tags
+  when: manual

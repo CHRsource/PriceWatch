@@ -7,4 +7,5 @@ export default registerAs("app", () => ({
   supportedDomains: process.env.SUPPORTED_DOMAINS
     ? process.env.SUPPORTED_DOMAINS.split(",").map((d) => d.trim())
     : ["ozon.ru", "wildberries.ru"],
+  pythonServiceUrl: process.env.PYTHON_SERVICE_URL || "http://localhost:8000",
 }));
