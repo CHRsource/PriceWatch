@@ -1,0 +1,2240 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "description": "Создает нового пользователя с указанным email и паролем",
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Пользователь успешно зарегистрирован",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "user_id": "u_123",
+                    "email": "user@example.com"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Пользователь с таким email уже существует",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "error": {
+                      "code": "conflict",
+                      "message": "Пользователь с таким email уже существует"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Регистрация нового пользователя",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Аутентификация пользователя и получение JWT токенов",
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешная аутентификация",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "refresh_token": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                    "token_type": "Bearer",
+                    "expires_in_seconds": 3600
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Неверный email или пароль",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "error": {
+                      "code": "unauthorized",
+                      "message": "Неверный email или пароль"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Вход в систему",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "description": "Получение нового access token используя refresh token",
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Токен успешно обновлен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "refresh_token": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                    "token_type": "Bearer",
+                    "expires_in_seconds": 3600
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Недействительный или истекший refresh token"
+          }
+        },
+        "summary": "Обновление access token",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "description": "Инвалидирует текущий refresh token пользователя",
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успешный выход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "Успешный выход"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Не авторизован"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Выход из системы",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/auth/password/reset-request": {
+      "post": {
+        "description": "Отправляет код подтверждения на email для сброса пароля (если email существует)",
+        "operationId": "AuthController_requestPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Запрос обработан (код отправлен, если email существует)"
+          },
+          "400": {
+            "description": "Неверный формат email"
+          }
+        },
+        "summary": "Запрос на сброс пароля",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "description": "Устанавливает новый пароль используя код из email",
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Пароль успешно изменен"
+          },
+          "400": {
+            "description": "Неверный email, код или код истек",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "error": {
+                      "code": "bad_request",
+                      "message": "Неверный email или код"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Сброс пароля",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "UserController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Получение профиля",
+        "tags": [
+          "User"
+        ]
+      },
+      "patch": {
+        "operationId": "UserController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Обновление профиля",
+        "tags": [
+          "User"
+        ]
+      },
+      "delete": {
+        "operationId": "UserController_deleteAccount",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Аккаунт деактивирован (soft delete)"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Удаление аккаунта (мягкое)",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/watch-items": {
+      "post": {
+        "operationId": "WatchItemController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWatchItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Создать наблюдение",
+        "tags": [
+          "Watch Items"
+        ]
+      },
+      "get": {
+        "operationId": "WatchItemController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Список наблюдений",
+        "tags": [
+          "Watch Items"
+        ]
+      }
+    },
+    "/watch-items/{id}": {
+      "get": {
+        "operationId": "WatchItemController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Детали наблюдения",
+        "tags": [
+          "Watch Items"
+        ]
+      },
+      "patch": {
+        "operationId": "WatchItemController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWatchItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Обновить наблюдение",
+        "tags": [
+          "Watch Items"
+        ]
+      },
+      "delete": {
+        "operationId": "WatchItemController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Удалить наблюдение",
+        "tags": [
+          "Watch Items"
+        ]
+      }
+    },
+    "/watch-items/{id}/check": {
+      "post": {
+        "operationId": "WatchItemController_manualCheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Ручная проверка",
+        "tags": [
+          "Watch Items"
+        ]
+      }
+    },
+    "/watch-items/{id}/history": {
+      "get": {
+        "operationId": "WatchItemController_getHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Смещение",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Лимит",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Дата от",
+            "schema": {
+              "example": "2025-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Дата до",
+            "schema": {
+              "example": "2025-01-31T23:59:59.999Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Сортировка",
+            "schema": {
+              "example": "checked_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "История цен",
+        "tags": [
+          "Watch Items"
+        ]
+      }
+    },
+    "/watch-items/{id}/snapshots": {
+      "get": {
+        "operationId": "WatchItemController_getSnapshots",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Количество элементов на странице",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Смещение",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Сортировка (field:asc|desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Снимки страницы",
+        "tags": [
+          "Watch Items"
+        ]
+      }
+    },
+    "/watch-items/{id}/snapshots/{snapshotId}": {
+      "get": {
+        "operationId": "WatchItemController_getSnapshot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "snapshotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Получить один снимок",
+        "tags": [
+          "Watch Items"
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "NotificationController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Фильтр по статусу",
+            "schema": {
+              "enum": [
+                "pending",
+                "sent",
+                "failed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "Фильтр по каналу",
+            "schema": {
+              "enum": [
+                "email",
+                "telegram"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "watch_item_id",
+            "required": false,
+            "in": "query",
+            "description": "Фильтр по ID наблюдения",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Количество записей",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Смещение",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список уведомлений",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "n_456"
+                          },
+                          "watch_item_id": {
+                            "type": "string",
+                            "example": "wi_123"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "example": "email"
+                          },
+                          "status": {
+                            "type": "string",
+                            "example": "sent"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "example": "Цена ниже 27 990 ₽"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "example": "2025-10-01T08:01:00Z"
+                          },
+                          "sent_at": {
+                            "type": "string",
+                            "example": "2025-10-01T08:01:30Z"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "number",
+                      "example": 3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Получить список уведомлений",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/prefs": {
+      "get": {
+        "operationId": "NotificationController_getPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Настройки уведомлений",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Получить настройки уведомлений",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "NotificationController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Обновленные настройки",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Обновить настройки уведомлений",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/test": {
+      "post": {
+        "operationId": "NotificationController_sendTest",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Тестовое уведомление поставлено в очередь",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Test notifications queued"
+                    },
+                    "channels": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "email"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Отправить тестовое уведомление",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/email/verify": {
+      "post": {
+        "operationId": "NotificationController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Код отправлен на email"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Отправить код подтверждения email",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/email/confirm": {
+      "post": {
+        "operationId": "NotificationController_confirmEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Email подтвержден"
+          },
+          "400": {
+            "description": "Неверный или истекший код"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Подтвердить email кодом",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/sources": {
+      "get": {
+        "operationId": "SourceController_getAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceDomainDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Список поддерживаемых доменов",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/sources/{domain}": {
+      "get": {
+        "operationId": "SourceController_getOne",
+        "parameters": [
+          {
+            "name": "domain",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Домен не найден"
+          }
+        },
+        "summary": "Детали домена (селекторы, маски цен)",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/jobs": {
+      "get": {
+        "operationId": "JobController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending",
+                "running",
+                "failed",
+                "done"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "domain",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "watch_item_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "check",
+                "notify",
+                "housekeeping"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешно возвращён список заданий",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "jobs": [
+                      {
+                        "id": "job_123",
+                        "type": "check",
+                        "status": "running",
+                        "domain": "shop.example",
+                        "watch_item_id": "wi_123",
+                        "attempt": 2,
+                        "created_at": "2025-10-01T07:59:00Z",
+                        "started_at": "2025-10-01T08:00:00Z",
+                        "duration_ms": 1340
+                      }
+                    ],
+                    "total": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Получить список заданий",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/jobs/{id}": {
+      "get": {
+        "operationId": "JobController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Информация о задании",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "job_123",
+                    "type": "check",
+                    "status": "failed",
+                    "domain": "shop.example",
+                    "watch_item_id": "wi_123",
+                    "attempt": 3,
+                    "created_at": "2025-10-01T07:59:00Z",
+                    "started_at": "2025-10-01T08:00:00Z",
+                    "duration_ms": 1340,
+                    "errorMessage": "Timeout error during request"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Задание не найдено"
+          }
+        },
+        "summary": "Получить детали задания по ID",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/jobs/{id}/retry": {
+      "post": {
+        "operationId": "JobController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Задание сброшено в статус pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "Job job_1 reset to pending"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Повторить выполнение задания (админ)",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/jobs/retry-failed": {
+      "post": {
+        "operationId": "JobController_retryFailed",
+        "parameters": [
+          {
+            "name": "domain",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Количество перезапущенных заданий",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "retried": 5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Массово повторить все упавшие задания (админ)",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
+    "/extractor/dry-run": {
+      "post": {
+        "description": "Выполняет тестовый парсинг с использованием Python LLM сервиса. Работает только для ozon.ru и wildberries.ru. Может возвращать fallback данные при таймаутах.",
+        "operationId": "ExtractorController_dryRun",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DryRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успешный парсинг или fallback данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Неверный URL или неподдерживаемый домен"
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервера"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Тестовый парсинг страницы",
+        "tags": [
+          "extractor"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_checkHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Сервис работает",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Базовая проверка здоровья сервиса",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_checkReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Сервис готов к работе",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Сервис не готов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Проверка готовности сервиса (БД, Redis)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/metrics": {
+      "get": {
+        "operationId": "HealthController_getMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Метрики в текстовом формате"
+          }
+        },
+        "summary": "Метрики Prometheus",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/admin/domains": {
+      "get": {
+        "operationId": "AdminController_getDomains",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Сводка по доменам"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Сводка по доменам",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/domains/{domain}/disable": {
+      "post": {
+        "operationId": "AdminController_disableDomain",
+        "parameters": [
+          {
+            "name": "domain",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Domain disabled successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Domain disabled successfully"
+                    },
+                    "domain": {
+                      "type": "string",
+                      "example": "shop.example"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Временная блокировка домена",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/queues": {
+      "get": {
+        "operationId": "AdminController_getQueues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Состояние очередей"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Состояние очередей",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/sources/{domain}": {
+      "post": {
+        "operationId": "AdminController_updateSource",
+        "parameters": [
+          {
+            "name": "domain",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Актуальная конфигурация"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Обновить правила извлечения",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/admin/audit": {
+      "get": {
+        "operationId": "AdminController_getAudit",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Журнал аудита"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Журнал аудита",
+        "tags": [
+          "Admin"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PriceWatch API",
+    "description": "API для отслеживания цен",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email пользователя",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "Пароль (минимум 8 символов)",
+            "example": "strong_password",
+            "minLength": 8
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Часовой пояс пользователя (IANA формат)",
+            "example": "Europe/Moscow",
+            "default": "Europe/Moscow"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email пользователя",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "Пароль",
+            "example": "strong_password"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "description": "Refresh token для обновления access token",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "PasswordResetRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email пользователя для сброса пароля",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "PasswordResetDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email пользователя",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "description": "Код подтверждения из email",
+            "example": "123456"
+          },
+          "new_password": {
+            "type": "string",
+            "description": "Новый пароль (минимум 8 символов)",
+            "example": "new_strong_password",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "email",
+          "code",
+          "new_password"
+        ]
+      },
+      "UserResponseDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "example": "u_123"
+          },
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Europe/Moscow"
+          },
+          "name": {
+            "type": "object",
+            "example": "Kristina",
+            "nullable": true
+          },
+          "quotas": {
+            "type": "object",
+            "example": {
+              "max_watch_items": 50,
+              "max_manual_checks_per_day": 20
+            },
+            "description": "User quotas summary"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "timezone",
+          "quotas"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "User display name",
+            "example": "Kristina"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "User timezone (IANA)",
+            "example": "Europe/Moscow"
+          }
+        }
+      },
+      "CreateWatchItemDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "URL товара",
+            "example": "https://www.ozon.ru/product/123"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Домен",
+            "example": "ozon.ru"
+          },
+          "threshold_mode": {
+            "type": "string",
+            "enum": [
+              "below",
+              "change_pct",
+              "in_stock"
+            ],
+            "description": "Режим порога"
+          },
+          "threshold_value": {
+            "type": "number",
+            "description": "Пороговая цена",
+            "example": 9999.99
+          },
+          "threshold_currency": {
+            "type": "string",
+            "description": "Валюта порога (ISO 4217)",
+            "example": "RUB",
+            "maxLength": 3
+          },
+          "threshold_percent": {
+            "type": "number",
+            "description": "Порог изменения в %",
+            "example": 10
+          },
+          "check_interval_min": {
+            "type": "number",
+            "description": "Интервал проверки в минутах",
+            "example": 60,
+            "default": 60,
+            "minimum": 5,
+            "maximum": 1440
+          }
+        },
+        "required": [
+          "url",
+          "domain",
+          "threshold_mode"
+        ]
+      },
+      "UpdateWatchItemDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "URL товара"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Домен"
+          },
+          "threshold_mode": {
+            "type": "string",
+            "enum": [
+              "below",
+              "change_pct",
+              "in_stock"
+            ],
+            "description": "Режим порога"
+          },
+          "threshold_value": {
+            "type": "number",
+            "description": "Пороговая цена"
+          },
+          "threshold_currency": {
+            "type": "string",
+            "description": "Валюта порога (ISO 4217)"
+          },
+          "threshold_percent": {
+            "type": "number",
+            "description": "Порог изменения в %"
+          },
+          "check_interval_min": {
+            "type": "number",
+            "description": "Интервал проверки в минутах",
+            "minimum": 5,
+            "maximum": 1440
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "description": "Статус наблюдения"
+          }
+        }
+      },
+      "ChannelsDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "boolean",
+            "description": "Email notifications enabled",
+            "example": true
+          },
+          "telegram": {
+            "type": "boolean",
+            "description": "Telegram notifications enabled",
+            "example": false
+          }
+        },
+        "required": [
+          "email",
+          "telegram"
+        ]
+      },
+      "QuietHoursDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start time (HH:mm)",
+            "example": "22:00"
+          },
+          "to": {
+            "type": "string",
+            "description": "End time (HH:mm)",
+            "example": "08:00"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "AntiJitterDto": {
+        "type": "object",
+        "properties": {
+          "min_change_percent": {
+            "type": "number",
+            "description": "Minimum price change percentage to trigger notification",
+            "example": 3,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "min_interval_hours": {
+            "type": "number",
+            "description": "Minimum interval between notifications in hours",
+            "example": 6,
+            "minimum": 1,
+            "maximum": 168
+          }
+        },
+        "required": [
+          "min_change_percent",
+          "min_interval_hours"
+        ]
+      },
+      "NotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "description": "Enabled notification channels",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChannelsDto"
+              }
+            ]
+          },
+          "quiet_hours": {
+            "description": "Quiet hours when notifications are not sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuietHoursDto"
+              }
+            ]
+          },
+          "anti_jitter": {
+            "description": "Anti-jitter settings to prevent notification spam",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AntiJitterDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "channels",
+          "anti_jitter"
+        ]
+      },
+      "UpdatePreferencesDto": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "description": "Enabled notification channels",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChannelsDto"
+              }
+            ]
+          },
+          "quiet_hours": {
+            "description": "Quiet hours when notifications are not sent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuietHoursDto"
+              }
+            ]
+          },
+          "anti_jitter": {
+            "description": "Anti-jitter settings to prevent notification spam",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AntiJitterDto"
+              }
+            ]
+          }
+        }
+      },
+      "VerifyEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address to verify",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ConfirmEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address to confirm",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "description": "Verification code sent to email",
+            "example": "123456",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ]
+      },
+      "SourceDomainDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "has_llm_selectors": {
+            "type": "boolean"
+          },
+          "success_ratio_24h": {
+            "type": "number"
+          },
+          "avg_latency_ms": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "throttled",
+              "disabled"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "has_llm_selectors",
+          "success_ratio_24h",
+          "avg_latency_ms",
+          "status"
+        ]
+      },
+      "SourceDetailDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "price_selectors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "availability_selectors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency_hints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selectors_source": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "manual"
+            ]
+          },
+          "llm_confidence": {
+            "type": "number"
+          },
+          "last_updated": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "price_selectors",
+          "availability_selectors",
+          "currency_hints",
+          "selectors_source",
+          "llm_confidence",
+          "last_updated"
+        ]
+      },
+      "DryRunDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://ozon.ru/product/123",
+            "description": "URL для тестового парсинга"
+          },
+          "save_snapshot": {
+            "type": "boolean",
+            "example": false,
+            "description": "Сохранять ли снапшот страницы",
+            "default": false
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "PriceDataDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "example": 29990,
+            "description": "Числовое значение цены"
+          },
+          "currency": {
+            "type": "string",
+            "example": "RUB",
+            "description": "Валюта"
+          },
+          "raw": {
+            "type": "string",
+            "example": "29 990 ₽",
+            "description": "Исходный текст цены"
+          }
+        },
+        "required": [
+          "value",
+          "currency",
+          "raw"
+        ]
+      },
+      "SelectorsUsedDto": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "string",
+            "example": "#price",
+            "description": "CSS селектор для цены"
+          },
+          "availability": {
+            "type": "string",
+            "example": ".instock",
+            "description": "CSS селектор для наличия"
+          }
+        },
+        "required": [
+          "price",
+          "availability"
+        ]
+      },
+      "DryRunResponseDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "example": "ozon.ru",
+            "description": "Домен сайта"
+          },
+          "price": {
+            "description": "Данные о цене",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriceDataDto"
+              }
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "example": "in_stock",
+            "description": "Статус наличия",
+            "enum": [
+              "in_stock",
+              "out_of_stock",
+              "unknown"
+            ]
+          },
+          "selectors_used": {
+            "description": "Использованные селекторы",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SelectorsUsedDto"
+              }
+            ]
+          },
+          "selectors_source": {
+            "type": "string",
+            "example": "llm",
+            "description": "Источник селекторов",
+            "enum": [
+              "llm",
+              "fallback"
+            ]
+          },
+          "llm_confidence": {
+            "type": "number",
+            "example": 0.95,
+            "description": "Уверенность LLM"
+          },
+          "snapshot_id": {
+            "type": "object",
+            "example": null,
+            "description": "ID снапшота если сохранен",
+            "nullable": true
+          }
+        },
+        "required": [
+          "domain",
+          "price",
+          "availability",
+          "selectors_used",
+          "selectors_source",
+          "llm_confidence",
+          "snapshot_id"
+        ]
+      },
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "description": "Статус сервиса",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2024-01-01T00:00:00.000Z",
+            "description": "Время сервера"
+          }
+        },
+        "required": [
+          "status",
+          "timestamp"
+        ]
+      },
+      "ReadinessResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "description": "Общий статус готовности сервиса"
+          },
+          "details": {
+            "type": "object",
+            "description": "Детали статусов компонентов",
+            "example": {
+              "database": true,
+              "redis": true
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2024-01-01T00:00:00.000Z",
+            "description": "Время формирования ответа в формате ISO 8601"
+          }
+        },
+        "required": [
+          "status",
+          "details",
+          "timestamp"
+        ]
+      },
+      "UpdateSourceDto": {
+        "type": "object",
+        "properties": {
+          "price_selectors": {
+            "example": [
+              "#price",
+              ".product-price"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "availability_selectors": {
+            "example": [
+              ".instock",
+              ".availability"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency_hints": {
+            "example": [
+              "₽",
+              "RUB"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selectors_source": {
+            "type": "string",
+            "example": "manual"
+          }
+        }
+      }
+    }
+  }
+}

@@ -34,8 +34,8 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     formState: { errors },
   } = useForm<LoginFormData>({
     defaultValues: {
-      email: "user@example.com",
-      password: "password123",
+      email: "admin@example.com",
+      password: "admin123",
     },
   })
 
