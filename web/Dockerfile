@@ -15,6 +15,9 @@ COPY . .
 # Build application
 RUN npm run build
 
+# Remove mockServiceWorker.js from production build (only needed for development)
+RUN rm -f /app/dist/mockServiceWorker.js
+
 # Production stage with nginx
 FROM nginx:alpine
 
