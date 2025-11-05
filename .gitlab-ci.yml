@@ -216,7 +216,6 @@ deploy:production:
   only:
     - main
     - tags
-  when: manual
 
 # ============================================
 # ROLLBACK (опционально)
