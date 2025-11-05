@@ -50,12 +50,12 @@ services:
       dockerfile: Dockerfile
     container_name: pricewatch-api
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     env_file:
       - ./api/.env
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       DB_HOST: postgres
       REDIS_HOST: redis
     depends_on:
@@ -80,7 +80,7 @@ services:
     container_name: pricewatch-web
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "3001:80"
     depends_on:
       - api
     networks:
@@ -98,7 +98,7 @@ services:
     ports:
       - "9000:9000"
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       DB_HOST: postgres
       REDIS_HOST: redis
     depends_on:
