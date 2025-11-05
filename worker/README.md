@@ -1,222 +1,129 @@
-# PriceWatch Worker
+# PriceWatch Extractor
 
-Фоновый сервис для парсинга цен и наличия товаров с использованием Playwright и LLM.
+Лёгкий FastAPI-сервис для "dry-run" извлечения цены/наличия с карточек товаров на Ozon и Wildberries.
+Использует Playwright + BeautifulSoup для рендеринга и парсинга.
 
-## 🚀 Быстрый старт
+> Требования: Python 3.9+ (в проекте использовалась 3.9).
 
-### Предварительные требования
+---
 
-- Python >= 3.11
-- pip или poetry
+# Быстрый старт (локально)
 
-### Установка
+## 1. Открыть папку worker как проект
 
-1. Установите зависимости:
+P.S. иначе была ошибка с тем, что среда разработки не видит venv, если открыть именно PriceWatch
+
+## 2. Создать и активировать виртуальное окружение (в терминале из worker)
+
+Unix / macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+!!! Все дальнейшие команды, например установка зависимостей, выполняется при активированном venv
+
+## 3. requirements.txt (пример)
+
+Просмотри файл `requirements.txt`.
+
+Установить зависимости (также из worker):
 
 ```bash
 pip install -r requirements.txt
 ```
 
-2. Установите браузеры Playwright:
+## 4. Установить браузеры для Playwright
+
+В активированном venv:
 
 ```bash
-python -m playwright install --with-deps
+python -m playwright install chromium
+# или, если у тебя доступна команда playwright:
+# playwright install chromium
 ```
 
-3. Настройте переменные окружения:
+> На Linux в контейнере/дистрибутиве может потребоваться установить системные зависимости (libnss, fonts, etc.). Если Playwright падает — смотри ошибки и установи недостающие пакеты.
+
+
+## 5. Как запускать приложение (dev)
+
+Если твои файлы лежат в `src/extractor/app.py`, запусти из корня репозитория (worker) так:
 
 ```bash
-# Создайте .env файл с необходимыми параметрами
-# Например, API ключи для LLM
+# из корня:
+cd src
+uvicorn extractor.app:app --reload --host 0.0.0.0 --port 8000
 ```
 
-4. Запустите сервис:
+* Параметры: `--reload` — перезагружает при изменениях.
+* По умолчанию сервер слушает на `http://127.0.0.1:8000` (или 0.0.0.0:8000 как выше).
+
+## 6. Тест запроса к эндпоинту `/dry-run`
+
+Пример `curl` (JSON тело):
 
 ```bash
-uvicorn src.extractor.app:app --host 0.0.0.0 --port 9000
-```
-
-Сервис будет доступен по адресу: `http://localhost:9000`
-
-## 🏗️ Архитектура
-
-```
-src/
-└── extractor/           # Модуль извлечения данных
-    ├── __init__.py
-    ├── app.py           # FastAPI приложение
-    ├── parser.py        # Парсинг с Playwright
-    ├── llm_client.py    # Интеграция с LLM
-    └── schemas.py       # Pydantic модели
-```
-
-## 🛠️ Основные компоненты
-
-### Parser (parser.py)
-
-Отвечает за извлечение данных со страниц товаров:
-
-- `render_page()` - рендеринг страницы через Playwright
-- `extract_by_selector()` - извлечение данных по CSS селекторам
-- `extract_first_price()` - парсинг цены из текста
-- Специальные обработчики для OZON и Wildberries
-
-### LLM Client (llm_client.py)
-
-Использует LLM для автоматического определения селекторов:
-
-- `ask_llm_for_selectors()` - получение селекторов для новых сайтов
-- Поддержка различных LLM провайдеров (OpenAI, и др.)
-
-### API (app.py)
-
-FastAPI эндпоинты для тестирования парсинга:
-
-- `POST /dry-run` - тестовый запуск парсинга для URL
-
-## 📋 Команды разработки
-
-```bash
-# Форматирование кода
-make format              # Black + isort
-
-# Проверка стиля
-make lint                # Flake8
-
-# Запуск сервиса
-uvicorn src.extractor.app:app --reload --port 9000
-
-# Установка dev зависимостей
-pip install -r requirements-dev.txt
-```
-
-## 🔧 Поддерживаемые магазины
-
-### ✅ Реализовано
-
-- **OZON** - полная поддержка парсинга цен и наличия
-- **Wildberries** - полная поддержка парсинга цен и наличия
-
-### 🚧 Планируется
-
-- Обход защиты от ботов (Cloudflare, reCAPTCHA)
-- Кэширование результатов в Redis
-
-## 🧪 Тестирование
-
-### Dry-run тестирование
-
-Используйте эндпоинт `/dry-run` для тестирования парсинга:
-
-```bash
-curl -X POST http://localhost:9000/dry-run \
+curl -sS -X POST "http://127.0.0.1:8000/dry-run" \
   -H "Content-Type: application/json" \
-  -d '{
-    "url": "https://www.ozon.ru/product/...",
-    "headless": true
-  }'
+  -d '{"url": "https://www.ozon.ru/product/...", "save_snapshot": false}' | jq
 ```
 
-Ответ:
-
-```json
-{
-  "url": "https://www.ozon.ru/product/...",
-  "price": 1299.99,
-  "currency": "RUB",
-  "available": true,
-  "title": "Название товара",
-  "html_snippet": "...",
-  "screenshot_path": null
-}
-```
-
-## 🐳 Docker
-
-### Сборка образа
+Пример для Wildberries:
 
 ```bash
-docker build -t pricewatch-worker .
+curl -sS -X POST "http://127.0.0.1:8000/dry-run" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.wildberries.ru/catalog/4846561/detail.aspx", "save_snapshot": false}' | jq
 ```
 
-### Запуск контейнера
+## 7. Swagger / OpenAPI
+
+После запуска открой:
+
+```
+http://127.0.0.1:8000/docs
+```
+
+Там удобно тестировать POST `/dry-run`.
+
+---
+
+
+# Советы по отладке и улучшению
+
+* **Wildberries может грузиться медленно** — увеличь таймауты в `render_page` (параметр `timeout`) и жди селектор `h3.color_danger`.
+* Если часто получать неверную цену — используй приоритетные site-пассылы (в нашем коде для Ozon и WB уже есть жёсткие селекторы).
+* Для стабильности на удалённом сервере используй headless + пользовательский `user_agent` и `context.add_init_script` (уже есть в коде).
+* При частых запросах/блокировках — разверни в облаке с ротацией IP либо добавь прокси.
+* ЛЛМ (OpenAI) — только для генерации селекторов; можно отключать (fallback селекторы уже предусмотрены).
+
+---
+
+# Примеры полезных команд git
+
+Создать ветку, закоммитить все изменения и запушить:
 
 ```bash
-docker run -p 9000:9000 pricewatch-worker
-```
-
-## 📦 Зависимости
-
-### Основные
-
-- **FastAPI** - веб-фреймворк для API
-- **Playwright** - автоматизация браузера для парсинга
-- **BeautifulSoup4** - парсинг HTML
-- **OpenAI** - интеграция с LLM для определения селекторов
-- **Pydantic** - валидация данных
-
-### Разработка
-
-- **black** - форматирование кода
-- **isort** - сортировка импортов
-- **flake8** - линтинг
-
-## 🔐 Безопасность
-
-- Используйте headless режим браузера в продакшене
-- Храните API ключи LLM в переменных окружения
-- Настройте rate limiting для предотвращения блокировок
-- Используйте прокси при необходимости
-
-## 📝 Добавление нового магазина
-
-1. Изучите структуру страницы товара
-2. Определите CSS селекторы для цены, наличия, названия
-3. Добавьте обработчик в `parser.py`:
-
-```python
-def extract_by_selector(html: str, selector: str = None, site: Optional[str] = None):
-    if site == "новый_магазин":
-        # Специальная логика для нового магазина
-        pass
-```
-
-4. Протестируйте через `/dry-run`
-5. Обновите документацию в `docs/supported_sources.md`
-
-## 🤝 Участие в разработке
-
-### Правила работы
-
-1. ✅ Следуйте PEP 8 стилю кода
-2. ✅ Используйте `make format` перед коммитом
-3. ✅ Проверяйте код через `make lint`
-4. ✅ Тестируйте изменения через `/dry-run`
-5. ✅ Документируйте новые функции
-6. ✅ Обновляйте `docs/supported_sources.md` при добавлении магазинов
-
-### Git workflow
-
-```bash
-# Создайте ветку для задачи
-git checkout -b feature/название-задачи
-
-# Делайте коммиты
+git checkout -b feature/api-worker-extractor
 git add .
-git commit -m "feat(parser): добавлен парсер для нового магазина"
-
-# Запушьте ветку
-git push -u origin feature/название-задачи
-
-# Создайте Merge Request
+git commit -m "feat(extractor): add LLM fallback + site-specific selectors for Ozon & WB (WB slow, needs optimization)"
+git push -u origin feature/api-worker-extractor
 ```
 
-## 📚 Документация
+---
 
-- **Поддерживаемые магазины**: `/docs/supported_sources.md`
-- **Архитектура**: `/docs/architecture.md`
-- **API спецификация**: `/docs/api.md`
+# Частые ошибки и как их чинить
 
-## 👥 Команда
+* **Playwright не запускается / падает** — проверь системные зависимости (glibc, libs, fontconfig и т.п.); в контейнере используй официальные образы с браузер-зависимостями.
+* **Цена неверная / много значений** — проверь `extract_by_selector` и приоритизацию селекторов; для Wildberries используй `h3[class*='color_danger']` и применяй `extract_first_price` (возвращает первое встреченное значение с ₽).
+* **LLM возвращает некорректный JSON** — код содержит fallback, но можно временно экспортировать `OPENAI_API_KEY` пустым, чтобы сразу использовать встроенные селекторы.
 
-PriceWatch Team
