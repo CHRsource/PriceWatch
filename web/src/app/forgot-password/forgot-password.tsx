@@ -4,41 +4,28 @@ import { Link } from "react-router-dom"
 
 import { ModeToggle } from "@/components/mode-toggle"
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form"
-import { OTPVerificationForm } from "@/features/auth/components/otp-verification-form"
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form"
 import { authAPI } from "@/lib/api"
 import { handleApiError, toastHelpers } from "@/lib/error-handler"
 
-type Step = "request" | "verify" | "reset" | "success"
+type Step = "request" | "reset" | "success"
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState<Step>("request")
   const [email, setEmail] = useState("")
-  const [code, setCode] = useState("")
 
   const handleEmailSubmit = async (submittedEmail: string) => {
     try {
       await authAPI.requestPasswordReset(submittedEmail)
       setEmail(submittedEmail)
-      setStep("verify")
+      setStep("reset")
       toastHelpers.success("Код отправлен", `Проверьте email: ${submittedEmail}`)
     } catch (err) {
       handleApiError(err, "Ошибка отправки кода. Попробуйте снова.")
     }
   }
 
-  const handleOTPSubmit = async (submittedCode: string) => {
-    try {
-      await authAPI.verifyResetCode(email, submittedCode)
-      setCode(submittedCode)
-      setStep("reset")
-      toastHelpers.success("Код подтверждён", "Теперь введите новый пароль")
-    } catch (err) {
-      handleApiError(err, "Неверный или истекший код")
-    }
-  }
-
-  const handleOTPResend = async () => {
+  const handleResendCode = async () => {
     try {
       await authAPI.requestPasswordReset(email)
       toastHelpers.info("Код отправлен повторно", `Проверьте email: ${email}`)
@@ -47,13 +34,13 @@ export default function ForgotPasswordPage() {
     }
   }
 
-  const handlePasswordReset = async (newPassword: string) => {
+  const handlePasswordReset = async (code: string, newPassword: string) => {
     try {
       await authAPI.resetPassword(email, code, newPassword)
       setStep("success")
       toastHelpers.success("Пароль изменён!", "Теперь вы можете войти с новым паролем")
     } catch (err) {
-      handleApiError(err, "Ошибка сброса пароля")
+      handleApiError(err, "Неверный email или код")
     }
   }
 
@@ -72,15 +59,13 @@ export default function ForgotPasswordPage() {
 
         {step === "request" && <ForgotPasswordForm onSubmit={handleEmailSubmit} />}
 
-        {step === "verify" && (
-          <OTPVerificationForm
+        {step === "reset" && (
+          <ResetPasswordForm
             email={email}
-            onSubmit={handleOTPSubmit}
-            onResend={handleOTPResend}
+            onSubmit={handlePasswordReset}
+            onResend={handleResendCode}
           />
         )}
-
-        {step === "reset" && <ResetPasswordForm onSubmit={handlePasswordReset} />}
 
         {step === "success" && (
           <div className="bg-card text-card-foreground rounded-lg border p-6 shadow-sm">

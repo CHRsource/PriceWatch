@@ -18,7 +18,6 @@ const MOCK = {
   REFRESH: from("VITE_MOCK_AUTH_REFRESH", mockAll),
   LOGOUT: from("VITE_MOCK_AUTH_LOGOUT", mockAll),
   RESET_REQUEST: from("VITE_MOCK_AUTH_PASSWORD_RESET_REQUEST", mockAll),
-  VERIFY_CODE: from("VITE_MOCK_AUTH_VERIFY_CODE", mockAll),
   RESET: from("VITE_MOCK_AUTH_PASSWORD_RESET", mockAll),
 }
 
@@ -85,32 +84,21 @@ const hResetRequest = http.post(`${API_URL}/auth/password/reset-request`, async 
   return HttpResponse.json(null, { status: 204 })
 })
 
-const hVerifyCode = http.post(`${API_URL}/auth/password/verify-code`, async ({ request }) => {
-  const body = (await request.json()) as { email: string; code: string }
-  const isValid = db.verifyResetCode(body.email, body.code)
-  if (!isValid) {
-    return HttpResponse.json(
-      { error: { code: "bad_request", message: "Неверный или истекший код" } },
-      { status: 400 }
-    )
-  }
-  return HttpResponse.json({ verified: true }, { status: 200 })
-})
-
 const hReset = http.post(`${API_URL}/auth/password/reset`, async ({ request }) => {
   const body = (await request.json()) as { email: string; code: string; new_password: string }
   const isValid = db.verifyResetCode(body.email, body.code)
   if (!isValid) {
     return HttpResponse.json(
-      { error: { code: "bad_request", message: "Неверный или истекший код" } },
+      { error: { code: "bad_request", message: "Неверный email или код" } },
       { status: 400 }
     )
   }
   const success = db.resetPassword(body.email, body.new_password)
   if (!success) {
+    // Согласно спецификации, возвращаем 400 вместо 404
     return HttpResponse.json(
-      { error: { code: "not_found", message: "Пользователь не найден" } },
-      { status: 404 }
+      { error: { code: "bad_request", message: "Неверный email или код" } },
+      { status: 400 }
     )
   }
   console.log(`✅ Password reset successful for ${body.email}`)
@@ -123,6 +111,5 @@ export const authHandlers = [
   ...(MOCK.REFRESH ? [hRefresh] : []),
   ...(MOCK.LOGOUT ? [hLogout] : []),
   ...(MOCK.RESET_REQUEST ? [hResetRequest] : []),
-  ...(MOCK.VERIFY_CODE ? [hVerifyCode] : []),
   ...(MOCK.RESET ? [hReset] : []),
 ]
