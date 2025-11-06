@@ -61,11 +61,26 @@ export function useCreateWatchItem() {
 
   return useMutation({
     mutationFn: (payload: CreateWatchItemPayload) => watchItemsAPI.create(payload),
-    onSuccess: () => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
       toast.success("Наблюдение создано", {
         description: "Новое наблюдение успешно добавлено",
       })
+
+      // Автоматически запускаем проверку цены для получения стартовой цены и названия продукта
+      if (data?.id) {
+        try {
+          await watchItemsAPI.runCheck(data.id)
+          // Инвалидируем запросы чтобы обновить данные после проверки
+          setTimeout(() => {
+            queryClient.invalidateQueries({ queryKey: watchItemsKeys.detail(data.id) })
+            queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+          }, 2000) // Даем время на обработку проверки
+        } catch (error) {
+          // Не показываем ошибку пользователю, т.к. наблюдение уже создано
+          console.error("Failed to run initial check:", error)
+        }
+      }
     },
     onError: (error: unknown) => {
       handleApiError(error, "Не удалось создать наблюдение")
