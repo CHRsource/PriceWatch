@@ -40,11 +40,7 @@ export function WatchItemDetailsDialog({
   onOpenChange,
 }: WatchItemDetailsDialogProps) {
   // Загружаем данные о товаре
-  const {
-    data: item,
-    isLoading: isLoadingItem,
-    isError: isErrorItem,
-  } = useWatchItem(itemId || "")
+  const { data: item, isLoading: isLoadingItem, isError: isErrorItem } = useWatchItem(itemId || "")
 
   // Загружаем историю проверок (последние 50 записей)
   const {
@@ -103,6 +99,34 @@ export function WatchItemDetailsDialog({
               <div>
                 <h3 className="mb-3 text-sm font-semibold">Основная информация</h3>
                 <div className="grid grid-cols-2 gap-4">
+                  {/* Текущая цена */}
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Текущая цена</p>
+                    <p className="text-lg font-semibold tabular-nums">
+                      {item.currentPrice?.toLocaleString("ru-RU") || "—"} {item.currency || "₽"}
+                    </p>
+                    {item.previousPrice !== undefined &&
+                      item.currentPrice !== undefined &&
+                      item.previousPrice !== item.currentPrice && (
+                        <p
+                          className={`text-xs ${
+                            item.previousPrice > item.currentPrice
+                              ? "text-green-500"
+                              : "text-red-500"
+                          }`}
+                        >
+                          {item.previousPrice > item.currentPrice ? "↓" : "↑"}{" "}
+                          {Math.abs(item.previousPrice - item.currentPrice).toLocaleString("ru-RU")}{" "}
+                          (
+                          {(
+                            (Math.abs(item.previousPrice - item.currentPrice) /
+                              item.previousPrice) *
+                            100
+                          ).toFixed(1)}
+                          %)
+                        </p>
+                      )}
+                  </div>
                   {/* Статус */}
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Статус</p>
@@ -150,37 +174,6 @@ export function WatchItemDetailsDialog({
                         <>Нет в наличии</>
                       )}
                     </Badge>
-                  </div>
-
-                  {/* Текущая цена */}
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Текущая цена</p>
-                    <p className="text-lg font-semibold tabular-nums">
-                      {item.currentPrice?.toLocaleString("ru-RU") || "—"} {item.currency || "₽"}
-                    </p>
-                    {item.previousPrice !== undefined &&
-                      item.currentPrice !== undefined &&
-                      item.previousPrice !== item.currentPrice && (
-                        <p
-                          className={`text-xs ${
-                            item.previousPrice > item.currentPrice
-                              ? "text-green-500"
-                              : "text-red-500"
-                          }`}
-                        >
-                          {item.previousPrice > item.currentPrice ? "↓" : "↑"}{" "}
-                          {Math.abs(item.previousPrice - item.currentPrice).toLocaleString(
-                            "ru-RU"
-                          )}{" "}
-                          (
-                          {(
-                            (Math.abs(item.previousPrice - item.currentPrice) /
-                              item.previousPrice) *
-                            100
-                          ).toFixed(1)}
-                          %)
-                        </p>
-                      )}
                   </div>
 
                   {/* Условие триггера */}
@@ -236,9 +229,7 @@ export function WatchItemDetailsDialog({
                     <IconLoader2 className="size-6 animate-spin text-muted-foreground" />
                   </div>
                 ) : isErrorHistory ? (
-                  <p className="text-sm text-destructive">
-                    Не удалось загрузить историю проверок
-                  </p>
+                  <p className="text-sm text-destructive">Не удалось загрузить историю проверок</p>
                 ) : !history?.items || history.items.length === 0 ? (
                   <p className="text-sm text-muted-foreground">История проверок пока пуста</p>
                 ) : (

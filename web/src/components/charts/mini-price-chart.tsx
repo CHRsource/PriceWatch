@@ -24,11 +24,20 @@ const chartConfig = {
 export function MiniPriceChart({ data, itemId, priceChange }: MiniPriceChartProps) {
   const strokeColor = priceChange >= 0 ? "#22c55e" : "#ef4444"
 
+  // Если данных нет или слишком мало, показываем заглушку
+  if (!data || data.length === 0) {
+    return (
+      <div className="h-[100px] w-full flex items-center justify-center text-xs text-muted-foreground">
+        Нет данных для отображения
+      </div>
+    )
+  }
+
   // Вычисляем min и max для нормализации оси Y
   const prices = data.map((d) => d.price)
   const minPrice = Math.min(...prices)
   const maxPrice = Math.max(...prices)
-  const padding = (maxPrice - minPrice) * 0.1 // 10% отступ сверху и снизу
+  const padding = (maxPrice - minPrice) * 0.1 || 1 // 10% отступ сверху и снизу, минимум 1
 
   return (
     <ChartContainer config={chartConfig} className="h-[100px] w-full">

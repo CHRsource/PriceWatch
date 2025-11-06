@@ -329,11 +329,7 @@ export function WatchItemsTable({ data }: { data: WatchItemDisplay[] }) {
   const handleRowClick = (itemId: string, event: React.MouseEvent) => {
     // Игнорируем клик, если он был на кнопке или в dropdown меню
     const target = event.target as HTMLElement
-    if (
-      target.closest("button") ||
-      target.closest('[role="menuitem"]') ||
-      target.closest("a")
-    ) {
+    if (target.closest("button") || target.closest('[role="menuitem"]') || target.closest("a")) {
       return
     }
 

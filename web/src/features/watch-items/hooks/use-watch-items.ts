@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import type {
@@ -27,7 +27,8 @@ export const watchItemsKeys = {
   details: () => [...watchItemsKeys.all, "detail"] as const,
   detail: (id: string) => [...watchItemsKeys.details(), id] as const,
   histories: () => [...watchItemsKeys.all, "history"] as const,
-  history: (id: string, params?: PriceHistoryQueryParams) => [...watchItemsKeys.histories(), id, params] as const,
+  history: (id: string, params?: PriceHistoryQueryParams) =>
+    [...watchItemsKeys.histories(), id, params] as const,
 }
 
 // Хук для получения списка watch items
@@ -142,6 +143,8 @@ export function useRunCheck() {
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: watchItemsKeys.detail(id) })
       queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+      // Инвалидируем историю для обновления графика после получения результатов
+      queryClient.invalidateQueries({ queryKey: watchItemsKeys.histories() })
       toast.success("Проверка запущена", {
         description: "Результаты будут доступны через несколько секунд",
       })
@@ -162,5 +165,20 @@ export function useWatchItemHistory(id: string, params?: PriceHistoryQueryParams
     },
     enabled: !!id,
     staleTime: 60000, // 1 минута
+  })
+}
+
+// Хук для параллельной загрузки истории цен для списка товаров
+export function useWatchItemsHistory(itemIds: string[], params?: PriceHistoryQueryParams) {
+  return useQueries({
+    queries: itemIds.map((id) => ({
+      queryKey: watchItemsKeys.history(id, params),
+      queryFn: async () => {
+        const data = await watchItemsAPI.getHistory(id, params)
+        return data
+      },
+      enabled: !!id,
+      staleTime: 60000, // 1 минута
+    })),
   })
 }

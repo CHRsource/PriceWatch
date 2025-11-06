@@ -21,6 +21,7 @@ export {
   useWatchItem,
   useWatchItemHistory,
   useWatchItems,
+  useWatchItemsHistory,
   watchItemsKeys,
 } from "./hooks/use-watch-items"
 // Экспортируем типы из централизованной схемы

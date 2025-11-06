@@ -296,6 +296,10 @@ export function useJobEvents(watchItemId?: string) {
             queryClient.invalidateQueries({
               queryKey: watchItemsKeys.detail(data.watchItemId),
             })
+            // Инвалидируем историю цен для обновления графика
+            queryClient.invalidateQueries({
+              queryKey: watchItemsKeys.histories(),
+            })
             break
         }
       } catch (error) {

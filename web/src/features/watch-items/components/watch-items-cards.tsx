@@ -12,6 +12,7 @@ import {
   IconReload,
   IconTrash,
 } from "@tabler/icons-react"
+import { useState } from "react"
 
 import { MiniPriceChart } from "@/components/charts/mini-price-chart"
 import { Badge } from "@/components/ui/badge"
@@ -27,47 +28,59 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
 
-import { useRunCheck, useUpdateWatchItem } from "../hooks/use-watch-items"
+import { useRunCheck, useUpdateWatchItem, useWatchItemsHistory } from "../hooks/use-watch-items"
 import { DeleteItemDialog } from "./delete-item-dialog"
 import { EditItemDialog } from "./edit-item-dialog"
+import { WatchItemDetailsDialog } from "./watch-item-details-dialog"
 
 interface WatchItemsCardsProps {
   data: WatchItemDisplay[]
 }
 
-// Генерируем mock данные графика для каждого товара
-const generateMockChartData = (currentPrice: number, previousPrice: number) => {
-  const data = []
-  const diff = previousPrice - currentPrice
-  const step = diff / 10
-  const now = new Date()
-
-  for (let i = 11; i >= 0; i--) {
-    const date = new Date(now.getTime() - i * 60 * 60 * 1000) // каждый час назад
-    const price = previousPrice - step * (11 - i) + (Math.random() * 2000 - 1000)
-    data.push({
-      date: date.toISOString(),
-      price: Math.max(price, currentPrice * 0.8), // не даем цене уходить слишком низко
-    })
+// Преобразуем данные истории цен из API в формат для графика
+const transformHistoryToChartData = (
+  historyItems?: Array<{ checked_at: string; price?: number }>
+) => {
+  if (!historyItems || historyItems.length === 0) {
+    return []
   }
 
-  return data
+  return historyItems
+    .filter((item) => item.price !== undefined && item.price !== null)
+    .map((item) => ({
+      date: item.checked_at,
+      price: item.price!,
+    }))
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 }
 
 export function WatchItemsCards({ data }: WatchItemsCardsProps) {
+  // Состояние для диалога деталей
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+
   // Хуки для операций
   const runCheckMutation = useRunCheck()
   const updateMutation = useUpdateWatchItem()
+
+  // Загружаем историю цен для всех товаров (последние 20 точек)
+  const itemIds = data.map((item) => item.id)
+  const historyQueries = useWatchItemsHistory(itemIds, { limit: 20 })
 
   return (
     <TooltipProvider>
       <div className="flex flex-col gap-4 px-4 lg:px-6">
         <h2 className="text-lg font-semibold">Товары с графиками</h2>
         <div className="grid grid-cols-1 gap-3">
-          {data.map((item) => {
+          {data.map((item, index) => {
             const currentPrice = item.currentPrice ?? 0
             const previousPrice = item.previousPrice ?? currentPrice
-            const chartData = generateMockChartData(currentPrice, previousPrice)
+
+            // Получаем историю для текущего товара
+            const historyQuery = historyQueries[index]
+            const historyData = historyQuery?.data
+            const chartData = transformHistoryToChartData(historyData?.items)
+
             const priceChange = previousPrice - currentPrice
             const priceChangePercent =
               previousPrice > 0 ? ((priceChange / previousPrice) * 100).toFixed(1) : "0"
@@ -81,9 +94,13 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
             return (
               <Card
                 key={item.id}
-                className="overflow-hidden transition-colors hover:bg-muted/50 py-1"
+                className="overflow-hidden transition-colors hover:bg-muted/50 py-1 cursor-pointer"
+                onClick={() => {
+                  setSelectedItemId(item.id)
+                  setIsDetailsOpen(true)
+                }}
               >
-                <CardContent className="p-4">
+                <CardContent className="p-4 pt-3">
                   <div className="flex flex-col gap-3">
                     {/* Первый ряд: Заголовок и кнопки */}
                     <div className="flex items-center justify-between gap-2">
@@ -117,7 +134,8 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                               variant="outline"
                               size="icon"
                               className="size-8"
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation()
                                 const newStatus = item.status === "active" ? "paused" : "active"
                                 updateMutation.mutate({
                                   id: item.id,
@@ -142,7 +160,10 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                               variant="outline"
                               size="icon"
                               className="size-8"
-                              onClick={() => runCheckMutation.mutate(item.id)}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                runCheckMutation.mutate(item.id)
+                              }}
                               disabled={
                                 runCheckMutation.isPending ||
                                 item.status === "pending" ||
@@ -164,7 +185,12 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                         </Tooltip>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="icon" className="size-8">
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              className="size-8"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               <IconDotsVertical className="size-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -285,6 +311,9 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                           <span className="text-xs font-medium text-muted-foreground">
                             График цен
                           </span>
+                          {historyQuery?.isLoading && (
+                            <IconLoader2 className="size-3 animate-spin text-muted-foreground" />
+                          )}
                         </div>
                         <div className="flex-1 p-2">
                           <MiniPriceChart
@@ -301,6 +330,13 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
             )
           })}
         </div>
+
+        {/* Диалог деталей товара */}
+        <WatchItemDetailsDialog
+          itemId={selectedItemId}
+          open={isDetailsOpen}
+          onOpenChange={setIsDetailsOpen}
+        />
       </div>
     </TooltipProvider>
   )
