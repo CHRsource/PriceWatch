@@ -13,28 +13,42 @@
 
 ## 🔴 Critical Mismatches
 
-### 1. **Auth - Password Verify Code Endpoint** ✅ RESOLVED
+### 1. **Auth - Register Response Schema** ✅ RESOLVED
+
+- **Frontend**: ~~Expected `{ access_token, refresh_token, user: { id, email, timezone, created_at } }`~~ → Now expects `{ user_id, email }`
+- **Swagger**: Returns `{ user_id, email }` (201 Created)
+- **Impact**: Frontend schema was expecting tokens on registration, but API only returns user data
+- **Resolution**: Updated `registerResponseSchema` to match Swagger spec. Registration now returns only user data without tokens. User must login separately after registration.
+
+### 1a. **Auth - Login Response Schema** ✅ RESOLVED
+
+- **Frontend**: Expected `{ access_token, refresh_token, token_type, expires_in_seconds, user?: { id, email, created_at } }`
+- **Swagger**: ~~Only documented `{ access_token, refresh_token, token_type, expires_in_seconds }`~~ → Now includes optional `user` object
+- **Impact**: Frontend schema included optional user object not documented in spec
+- **Resolution**: Updated Swagger spec to include optional `user` object in `LoginResponseDto` schema, matching frontend expectations. The user object contains `{ id, email, created_at }` and is optional to support both implementations.
+
+### 2. **Auth - Password Verify Code Endpoint** ✅ RESOLVED
 
 - **Frontend**: ~~`POST /auth/password/verify-code`~~ (removed)
 - **Swagger**: ❌ Not defined
 - **Impact**: Frontend no longer uses separate verification step
 - **Resolution**: Code verification now happens directly in `POST /auth/password/reset` as per spec. Frontend combines code input and password reset in a single form, matching the API specification. Mock handlers updated to return 400 (not 404) for invalid codes.
 
-### 2. **Integrations - Telegram Link Endpoint**
+### 3. **Integrations - Telegram Link Endpoint**
 
 - **Frontend**: `POST /integrations/telegram/link`
 - **Swagger**: ❌ Not defined
 - **Impact**: Frontend has extra endpoint not in spec
 - **Action**: Remove from frontend or add to Swagger spec
 
-### 3. **Health - Ready Endpoint Path** ✅ RESOLVED
+### 4. **Health - Ready Endpoint Path** ✅ RESOLVED
 
 - **Frontend**: ~~`GET /ready`~~ → `GET /health/ready`
 - **Swagger**: `GET /health/ready`
 - **Impact**: Different paths
 - **Resolution**: Updated MSW handlers to support `/health`, `/health/ready`, and `/health/metrics` endpoints matching the Swagger spec. Added `healthAPI` methods to api.ts for programmatic health checks.
 
-### 4. **Sources - Response Structure** ✅ RESOLVED
+### 5. **Sources - Response Structure** ✅ RESOLVED
 
 - **Frontend**: ~~Returns `{ domains: [...] }`~~ → Now returns array directly `[...]`
 - **Swagger**: Returns array directly `[...]`
@@ -45,7 +59,7 @@
 
 ## ⚠️ Field Name Mismatches
 
-### 5. **Watch Items - Create/Update Fields** ✅ RESOLVED
+### 6. **Watch Items - Create/Update Fields** ✅ RESOLVED
 
 #### Swagger uses:
 
@@ -80,13 +94,13 @@
 }
 ```
 
-### 6. **Watch Items - Missing Domain Field** ✅ RESOLVED
+### 7. **Watch Items - Missing Domain Field** ✅ RESOLVED
 
 - **Swagger**: Requires `domain` field in create request
 - **Frontend**: Now extracts domain from URL automatically
 - **Resolution**: Frontend now extracts domain from the URL hostname (removing www. prefix) and includes it in create/update payloads
 
-### 7. **Watch Items - Status Field** ✅
+### 8. **Watch Items - Status Field** ✅
 
 - **Swagger**: `status` enum: "active", "paused"
 - **Frontend**: Validated with `z.enum(["active", "paused"])` in both schema and form
@@ -96,7 +110,7 @@
 
 ## 📊 Response Structure Differences
 
-### 8. **Watch Items - GET Response**
+### 9. **Watch Items - GET Response**
 
 - **Frontend**: Returns enriched data with display fields:
   ```typescript
@@ -110,13 +124,13 @@
 - **Swagger**: Does not specify response schema for GET /watch-items
 - **Action**: Document response schema in Swagger
 
-### 9. **Watch Items - History Aggregation**
+### 10. **Watch Items - History Aggregation**
 
 - **Frontend**: Supports `agg` query param ("raw", "hour", "day")
 - **Swagger**: Does not mention aggregation parameter
 - **Action**: Add to Swagger spec or remove from frontend
 
-### 10. **Notifications - Email Confirm Response**
+### 11. **Notifications - Email Confirm Response**
 
 - **Frontend**: Returns 200 with body
 - **Swagger**: Returns 204 (no content)
@@ -126,19 +140,19 @@
 
 ## 🟡 Minor Inconsistencies
 
-### 11. **User - DELETE /me Response** ✅ RESOLVED
+### 12. **User - DELETE /me Response** ✅ RESOLVED
 
 - **Frontend**: ~~Returns 202 (Accepted)~~ → Returns 204 (No Content)
 - **Swagger**: Returns 204 (No Content)
 - **Resolution**: Mock handler updated to return 204 status matching Swagger spec
 
-### 12. **Watch Items - Check Response**
+### 13. **Watch Items - Check Response**
 
 - **Frontend**: Returns 202 (Accepted)
 - **Swagger**: Returns 201 (Created)
 - **Action**: 202 is more appropriate for async operations
 
-### 13. **Notifications - Test Response**
+### 14. **Notifications - Test Response**
 
 - **Frontend**: Returns 202 with null body
 - **Swagger**: Returns 202 with message body
@@ -154,14 +168,14 @@
 
 ## 📝 Missing Endpoints in Frontend
 
-### 14. **Jobs Endpoints** (All missing)
+### 15. **Jobs Endpoints** (All missing)
 
 - `GET /jobs`
 - `GET /jobs/{id}`
 - `POST /jobs/{id}/retry`
 - `POST /jobs/retry-failed`
 
-### 15. **Admin Endpoints** (All missing)
+### 16. **Admin Endpoints** (All missing)
 
 - `GET /admin/domains`
 - `POST /admin/domains/{domain}/disable`
@@ -169,7 +183,7 @@
 - `POST /admin/sources/{domain}`
 - `GET /admin/audit`
 
-### 16. **Watch Items - Snapshots Detail**
+### 17. **Watch Items - Snapshots Detail**
 
 - `GET /watch-items/{id}/snapshots/{snapshotId}`
 
@@ -179,31 +193,32 @@
 
 ### Priority 1 (Breaking Changes) ✅ ALL RESOLVED
 
-1. ✅ Align watch-items create/update payload structure
-2. ✅ Fix sources response structure (remove wrapper object)
-3. ✅ Update health/ready endpoint path
-4. ✅ Add domain field to watch-items creation
+1. ✅ Fix auth/register response schema (remove tokens, match API)
+2. ✅ Align watch-items create/update payload structure
+3. ✅ Fix sources response structure (remove wrapper object)
+4. ✅ Update health/ready endpoint path
+5. ✅ Add domain field to watch-items creation
 
 ### Priority 2 (API Completeness)
 
-5. ✅ Remove or document `/auth/password/verify-code`
-6. ✅ Remove or document `/integrations/telegram/link`
-7. ✅ Add Jobs handlers if needed
-8. ✅ Add Admin handlers if needed
+6. ✅ Remove or document `/auth/password/verify-code`
+7. ✅ Remove or document `/integrations/telegram/link`
+8. ✅ Add Jobs handlers if needed
+9. ✅ Add Admin handlers if needed
 
 ### Priority 3 (Polish)
 
-9. ✅ Align HTTP status codes
-10. ✅ Document response schemas in Swagger
-11. ✅ Add aggregation parameter to history endpoint spec
-12. ✅ Add save_snapshots field to Swagger if needed
+10. ✅ Align HTTP status codes
+11. ✅ Document response schemas in Swagger
+12. ✅ Add aggregation parameter to history endpoint spec
+13. ✅ Add save_snapshots field to Swagger if needed
 
 ---
 
 ## Summary Statistics
 
-- **Critical Mismatches**: 4 (4 resolved) ✅
-- **Field Name Mismatches**: 7 (2 resolved)
+- **Critical Mismatches**: 6 (6 resolved) ✅
+- **Field Name Mismatches**: 8 (3 resolved)
 - **Response Structure Differences**: 6
 - **Missing Frontend Endpoints**: 16
-- **Total Issues**: 33 (8 resolved)
+- **Total Issues**: 36 (10 resolved)
