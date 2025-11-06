@@ -58,6 +58,8 @@ services:
       NODE_ENV: development
       DB_HOST: postgres
       REDIS_HOST: redis
+      # ВАЖНО: Для cookie-based auth укажите конкретный origin фронтенда
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
     depends_on:
       postgres:
         condition: service_healthy
