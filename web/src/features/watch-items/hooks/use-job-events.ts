@@ -39,10 +39,12 @@ type JobEvent = JobStatusEvent | WatchItemUpdateEvent | PriceHistoryEvent
 /**
  * Хук для подключения к SSE событиям обновления статусов товаров
  * Автоматически обновляет кэш React Query при получении событий
- * 
+ *
+ * Использует cookie-based authentication для безопасного подключения к SSE
+ *
  * Требует настройки:
  * 1. Установить VITE_ENABLE_SSE=true в .env
- * 2. Настроить бэкенд для чтения JWT из query параметра или использовать cookie auth
+ * 2. Войти в систему с use_cookies=true (автоматически при login)
  */
 export function useJobEvents(watchItemId?: string) {
   const queryClient = useQueryClient()
@@ -51,13 +53,9 @@ export function useJobEvents(watchItemId?: string) {
   useEffect(() => {
     // Проверяем, включен ли SSE
     if (!config.VITE_ENABLE_SSE) {
-      console.log("SSE: Disabled by configuration. Set VITE_ENABLE_SSE=true to enable.")
-      return
-    }
-
-    const token = sessionStorage.getItem("access_token")
-    if (!token) {
-      console.log("SSE: No auth token available, skipping connection")
+      console.log(
+        "SSE: Disabled by configuration. Set VITE_ENABLE_SSE=true to enable."
+      )
       return
     }
 
@@ -67,18 +65,15 @@ export function useJobEvents(watchItemId?: string) {
       ? `${baseUrl}/job-events/stream?watchItemId=${watchItemId}`
       : `${baseUrl}/job-events/stream`
 
-    // EventSource не поддерживает кастомные заголовки напрямую
-    // ВРЕМЕННОЕ РЕШЕНИЕ: токен в query параметре (требует настройки на бэкенде)
-    // TODO: Настроить бэкенд для чтения токена из query параметра
-    // или использовать cookie-based auth для SSE
-    const urlWithAuth = `${url}${watchItemId ? "&" : "?"}token=${token}`
-
     console.log("SSE: Attempting to connect to", baseUrl + "/job-events/stream")
 
     let reconnectAttempts = 0
     const maxReconnectAttempts = 3
 
-    const eventSource = new EventSource(urlWithAuth)
+    // Use cookie-based authentication with withCredentials
+    const eventSource = new EventSource(url, {
+      withCredentials: true,
+    })
     eventSourceRef.current = eventSource
 
     eventSource.onopen = () => {
