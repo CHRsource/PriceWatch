@@ -2,7 +2,7 @@
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Optional
+from typing import Iterable, Optional
 
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -95,6 +95,12 @@ def _clean_price_text(text: Optional[str]) -> str:
     return " ".join(text.split())
 
 
+def _clean_generic_text(text: Optional[str]) -> str:
+    if not text:
+        return ""
+    return " ".join(text.split())
+
+
 def numeric_value(text: str) -> int:
     digits = re.sub(r"[^\d]", "", text or "")
     try:
@@ -129,6 +135,58 @@ def extract_first_price(text: str) -> str:
     if numbers:
         return numbers[0]
     return ""
+
+
+def _iter_elements(soup: BeautifulSoup, selectors: Iterable[str]) -> Iterable[str]:
+    for selector in selectors:
+        if selector == "title":
+            if soup.title:
+                yield soup.title.get_text(" ", strip=True)
+            continue
+        try:
+            element = soup.select_one(selector)
+        except Exception:
+            element = None
+        if element:
+            yield element.get_text(" ", strip=True)
+
+
+def extract_product_name(html: str, site: Optional[str] = None) -> Optional[str]:
+    if not html:
+        return None
+
+    soup = BeautifulSoup(html, "html.parser")
+
+    selectors: list[str] = []
+    if site and "ozon" in site.lower():
+        selectors.extend([
+            "h1",
+            "h1 span",
+            "div[data-widget='webProductHeading'] h1",
+        ])
+    if site and ("wildberries" in site.lower() or site == "wb"):
+        selectors.extend([
+            "h3",
+            "h1",
+            "h2",
+        ])
+
+    selectors.extend([
+        "meta[property='og:title']",
+        "meta[name='og:title']",
+        "meta[property='twitter:title']",
+        "title",
+        "h1",
+        "h2",
+        "h3",
+    ])
+
+    for text in _iter_elements(soup, selectors):
+        cleaned = _clean_generic_text(text)
+        if cleaned:
+            return cleaned
+
+    return None
 
 
 def extract_by_selector(

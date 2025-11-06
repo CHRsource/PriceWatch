@@ -7,7 +7,7 @@ from typing import Dict, Any, Optional
 
 import redis.asyncio as redis
 from dotenv import load_dotenv
-from extractor.parser import render_page, extract_by_selector
+from extractor.parser import render_page, extract_by_selector, extract_product_name
 
 # Загрузка переменных окружения из .env файла
 load_dotenv()
@@ -67,10 +67,13 @@ async def process_job(payload: Dict[str, Any]) -> Dict[str, Any]:
         
         logger.info(f"Page rendered successfully, HTML size: {len(html)} bytes")
         
+        # Извлекаем название товара
+        product_name = extract_product_name(html, site=site_type)
+
         # Извлекаем цену
         # TODO: В будущем получать селекторы из API по domain
         price_text = extract_by_selector(html, selector=None, site=site_type)
-        
+
         if price_text:
             result["price"] = price_text
             result["in_stock"] = True
@@ -78,6 +81,12 @@ async def process_job(payload: Dict[str, Any]) -> Dict[str, Any]:
         else:
             result["in_stock"] = False
             logger.warning(f"Price not found for {url}")
+
+        if product_name:
+            result["product_name"] = product_name
+            logger.info(f"Product name extracted: {product_name}")
+        else:
+            logger.warning(f"Product name not found for {url}")
         
         # Информация о скриншоте
         if screenshot:
