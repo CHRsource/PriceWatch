@@ -44,6 +44,7 @@ import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
 import { useRunCheck, useUpdateWatchItem } from "../hooks/use-watch-items"
 import { DeleteItemDialog } from "./delete-item-dialog"
 import { EditItemDialog } from "./edit-item-dialog"
+import { WatchItemDetailsDialog } from "./watch-item-details-dialog"
 
 const columns: ColumnDef<WatchItemDisplay>[] = [
   {
@@ -316,9 +317,29 @@ export function WatchItemsTable({ data }: { data: WatchItemDisplay[] }) {
     pageSize: 10,
   })
 
+  // Состояние для диалога деталей наблюдения
+  const [selectedItemId, setSelectedItemId] = React.useState<string | null>(null)
+  const [detailsDialogOpen, setDetailsDialogOpen] = React.useState(false)
+
   // Хуки для операций
   const runCheckMutation = useRunCheck()
   const updateMutation = useUpdateWatchItem()
+
+  // Обработчик клика на строку таблицы
+  const handleRowClick = (itemId: string, event: React.MouseEvent) => {
+    // Игнорируем клик, если он был на кнопке или в dropdown меню
+    const target = event.target as HTMLElement
+    if (
+      target.closest("button") ||
+      target.closest('[role="menuitem"]') ||
+      target.closest("a")
+    ) {
+      return
+    }
+
+    setSelectedItemId(itemId)
+    setDetailsDialogOpen(true)
+  }
 
   const table = useReactTable({
     data,
@@ -366,7 +387,12 @@ export function WatchItemsTable({ data }: { data: WatchItemDisplay[] }) {
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                  onClick={(e) => handleRowClick(row.original.id, e)}
+                  className="cursor-pointer"
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -411,6 +437,13 @@ export function WatchItemsTable({ data }: { data: WatchItemDisplay[] }) {
           </Button>
         </div>
       </div>
+
+      {/* Диалог деталей наблюдения */}
+      <WatchItemDetailsDialog
+        itemId={selectedItemId}
+        open={detailsDialogOpen}
+        onOpenChange={setDetailsDialogOpen}
+      />
     </div>
   )
 }

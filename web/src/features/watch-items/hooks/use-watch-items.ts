@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import type { CreateWatchItemPayload, UpdateWatchItemPayload } from "@/lib/api"
+import type {
+  CreateWatchItemPayload,
+  PriceHistoryQueryParams,
+  PriceHistoryResponse,
+  UpdateWatchItemPayload,
+} from "@/lib/api"
 import { watchItemsAPI } from "@/lib/api"
 import { handleApiError } from "@/lib/error-handler"
 import type { WatchItemDisplay } from "@/lib/schemas/watch-item"
@@ -21,6 +26,8 @@ export const watchItemsKeys = {
   list: (params?: Record<string, unknown>) => [...watchItemsKeys.lists(), params] as const,
   details: () => [...watchItemsKeys.all, "detail"] as const,
   detail: (id: string) => [...watchItemsKeys.details(), id] as const,
+  histories: () => [...watchItemsKeys.all, "history"] as const,
+  history: (id: string, params?: PriceHistoryQueryParams) => [...watchItemsKeys.histories(), id, params] as const,
 }
 
 // Хук для получения списка watch items
@@ -142,5 +149,18 @@ export function useRunCheck() {
     onError: (error: unknown) => {
       handleApiError(error, "Не удалось запустить проверку")
     },
+  })
+}
+
+// Хук для получения истории проверок цены
+export function useWatchItemHistory(id: string, params?: PriceHistoryQueryParams) {
+  return useQuery<PriceHistoryResponse>({
+    queryKey: watchItemsKeys.history(id, params),
+    queryFn: async () => {
+      const data = await watchItemsAPI.getHistory(id, params)
+      return data
+    },
+    enabled: !!id,
+    staleTime: 60000, // 1 минута
   })
 }

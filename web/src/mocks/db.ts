@@ -47,8 +47,15 @@ export interface Notification {
 }
 
 export interface PricePoint {
-  ts: string
+  id: string
+  watch_item_id: string
   price: number
+  currency: string
+  in_stock: boolean
+  checked_at: string
+  product_name?: string
+  error_message?: string
+  snapshot_path?: string
 }
 
 export interface Snapshot {
@@ -159,6 +166,7 @@ class MockDatabase {
   generatePriceHistory(itemId: string, startPrice: number, endPrice: number, days: number): void {
     const points: PricePoint[] = []
     const priceStep = (endPrice - startPrice) / days
+    const item = this.watchItems.find((i) => i.id === itemId)
 
     for (let i = days; i >= 0; i -= 1) {
       const date = new Date()
@@ -169,8 +177,13 @@ class MockDatabase {
       const price = Math.round(startPrice + priceStep * (days - i) + randomVariation)
 
       points.push({
-        ts: date.toISOString(),
+        id: String(points.length + 1),
+        watch_item_id: itemId,
         price,
+        currency: "RUB",
+        in_stock: Math.random() > 0.1, // 90% вероятность, что в наличии
+        checked_at: date.toISOString(),
+        product_name: item?.url.includes("ozon") ? "iPhone 15 Pro 256GB" : "Samsung Galaxy S24",
       })
     }
 
@@ -184,7 +197,7 @@ class MockDatabase {
       // Агрегируем по дням (берем последнюю точку каждого дня)
       const byDay = new Map<string, PricePoint>()
       history.forEach((point) => {
-        const day = point.ts.split("T")[0]
+        const day = point.checked_at.split("T")[0]
         byDay.set(day, point)
       })
       return Array.from(byDay.values())

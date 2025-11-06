@@ -8,6 +8,7 @@ export { TablePagination } from "./components/data-table/table-pagination"
 export { TableToolbar } from "./components/data-table/table-toolbar"
 export { DeleteItemDialog } from "./components/delete-item-dialog"
 export { EditItemDialog } from "./components/edit-item-dialog"
+export { WatchItemDetailsDialog } from "./components/watch-item-details-dialog"
 export { WatchItemForm } from "./components/watch-item-form"
 export { WatchItemsCards } from "./components/watch-items-cards"
 export { WatchItemsTable } from "./components/watch-items-table"
@@ -18,6 +19,7 @@ export {
   useRunCheck,
   useUpdateWatchItem,
   useWatchItem,
+  useWatchItemHistory,
   useWatchItems,
   watchItemsKeys,
 } from "./hooks/use-watch-items"

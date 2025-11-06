@@ -242,16 +242,16 @@ export const watchItemsHandlers = [
   // GET /watch-items/:id/history
   http.get(`${API_URL}/watch-items/:id/history`, ({ params, request }) => {
     const url = new URL(request.url)
-    const aggParam = url.searchParams.get("agg") ?? "raw"
-    const allowedAgg = new Set(["raw", "hour", "day"])
-    const agg = allowedAgg.has(aggParam) ? (aggParam as "raw" | "hour" | "day") : "raw"
+    const limit = Number(url.searchParams.get("limit")) || 50
 
-    const history = db.getPriceHistory(params.id as string, agg)
+    const history = db.getPriceHistory(params.id as string, "raw")
+
+    // Применяем лимит
+    const items = history.slice(-limit)
 
     return HttpResponse.json({
-      item_id: params.id,
-      currency: "RUB",
-      points: history,
+      items,
+      total: history.length,
     })
   }),
 

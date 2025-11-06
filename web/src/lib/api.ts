@@ -163,6 +163,41 @@ export interface UpdateWatchItemPayload {
   status?: "active" | "paused" | "pending" | "running"
 }
 
+// Параметры запроса истории цен
+export interface PriceHistoryQueryParams {
+  offset?: number
+  limit?: number
+  from?: string // ISO date string
+  to?: string // ISO date string
+  sort?: string // Например: "checked_at:desc"
+}
+
+// Запись истории цен из API
+export interface PriceHistoryItem {
+  id: string
+  watch_item_id: string
+  price?: number
+  currency?: string
+  in_stock: boolean
+  checked_at: string
+  product_name?: string
+  error_message?: string
+  snapshot_path?: string
+}
+
+// Ответ API с пагинацией
+export interface PriceHistoryResponse {
+  items: PriceHistoryItem[]
+  total: number
+}
+
+// Упрощенная точка для графиков (результат трансформации)
+export interface PricePoint {
+  ts: string
+  price: number
+  in_stock?: boolean
+}
+
 export const watchItemsAPI = {
   getAll: async (params?: {
     limit?: number
@@ -195,6 +230,13 @@ export const watchItemsAPI = {
 
   runCheck: async (id: string) => {
     const response = await apiClient.post(`/watch-items/${id}/check`)
+    return response.data
+  },
+
+  getHistory: async (id: string, params?: PriceHistoryQueryParams) => {
+    const response = await apiClient.get<PriceHistoryResponse>(`/watch-items/${id}/history`, {
+      params,
+    })
     return response.data
   },
 }
