@@ -24,6 +24,7 @@ poetry.lock
 
 # Playwright / браузерные артефакты
 playwright-report/
+screenshots/
 *.png
 *.jpg
 *.jpeg

@@ -4,6 +4,8 @@ import logging
 import os
 import time
 from typing import Dict, Any, Optional
+from pathlib import Path
+from datetime import datetime
 
 import redis.asyncio as redis
 from dotenv import load_dotenv
@@ -22,13 +24,48 @@ logger = logging.getLogger(__name__)
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379")
 
+# Директория для сохранения скриншотов
+SCREENSHOTS_DIR = Path(__file__).parent.parent / "screenshots"
+SCREENSHOTS_DIR.mkdir(exist_ok=True)
 
-async def process_job(payload: Dict[str, Any]) -> Dict[str, Any]:
+
+def save_screenshot(screenshot_bytes: bytes, job_id: str, url: str) -> Optional[str]:
+    """
+    Сохраняет скриншот в файл.
+    
+    Args:
+        screenshot_bytes: Байты скриншота
+        job_id: ID задачи
+        url: URL страницы
+        
+    Returns:
+        Путь к сохранённому файлу или None в случае ошибки
+    """
+    try:
+        # Создаём имя файла с timestamp и job_id
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        # Безопасное имя из URL (заменяем спецсимволы)
+        safe_url = "".join(c if c.isalnum() else "_" for c in url[:50])
+        filename = f"{timestamp}_{job_id}_{safe_url}.png"
+        filepath = SCREENSHOTS_DIR / filename
+        
+        # Сохраняем скриншот
+        filepath.write_bytes(screenshot_bytes)
+        logger.info(f"Screenshot saved: {filepath}")
+        
+        return str(filepath)
+    except Exception as e:
+        logger.error(f"Error saving screenshot: {str(e)}", exc_info=True)
+        return None
+
+
+async def process_job(payload: Dict[str, Any], job_id: str = "unknown") -> Dict[str, Any]:
     """
     Обрабатывает задачу парсинга страницы.
     
     Args:
         payload: Словарь с полями url, domain, localJobId и др.
+        job_id: ID задачи для сохранения скриншота
         
     Returns:
         Словарь с результатами: duration_ms, price, availability, screenshot_size, error
@@ -88,10 +125,15 @@ async def process_job(payload: Dict[str, Any]) -> Dict[str, Any]:
         else:
             logger.warning(f"Product name not found for {url}")
         
-        # Информация о скриншоте
+        # Информация о скриншоте и сохранение
         if screenshot:
             result["screenshot_size"] = len(screenshot)
             logger.info(f"Screenshot captured: {len(screenshot)} bytes")
+            
+            # Сохраняем скриншот в директорию screenshots
+            screenshot_path = save_screenshot(screenshot, job_id, url)
+            if screenshot_path:
+                result["screenshot_path"] = screenshot_path
         
     except Exception as e:
         logger.error(f"Error processing job for {url}: {str(e)}", exc_info=True)
@@ -143,7 +185,7 @@ async def run():
             )
             
             # Обрабатываем задачу
-            result = await process_job(payload)
+            result = await process_job(payload, job_id=redisJobId)
             
             # Определяем финальный статус
             final_status = "done" if not result.get("error") else "failed"
