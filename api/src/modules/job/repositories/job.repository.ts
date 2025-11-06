@@ -67,7 +67,10 @@ export class JobRepository {
     return job;
   }
 
-  update(id: string, partial: Partial<Job & { redis_job_id?: string }>): Job | undefined {
+  update(
+    id: string,
+    partial: Partial<Job & { redis_job_id?: string }>,
+  ): Job | undefined {
     const job = this.findOne(id);
     if (!job) return undefined;
     Object.assign(job, partial);

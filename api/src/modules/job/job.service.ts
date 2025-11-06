@@ -18,21 +18,23 @@ export class JobService implements OnModuleInit {
       if (!r) return;
       // Здесь предполагаем, что ты сохраняешь связь redisJobId <-> local job id
       // Если ты сохранил redis_job_id в JobRepository, ищем job по redis_job_id:
-      const job = this.jobRepository.findAll({}).jobs.find(j => (j as any).redis_job_id === redisJobId);
+      const job = this.jobRepository
+        .findAll({})
+        .jobs.find((j) => (j as any).redis_job_id === redisJobId);
       if (!job) return;
-      if (status === 'done') {
+      if (status === "done") {
         this.jobRepository.update(job.id, {
-          status: 'done',
+          status: "done",
           attempt: (job.attempt || 0) + 1,
           duration_ms: r.result?.duration_ms ?? undefined,
           // при необходимости сохранить full result:
           // result: r.result
         });
-      } else if (status === 'failed') {
+      } else if (status === "failed") {
         this.jobRepository.update(job.id, {
-          status: 'failed',
+          status: "failed",
           attempt: (job.attempt || 0) + 1,
-          errorMessage: r.error ?? 'unknown error',
+          errorMessage: r.error ?? "unknown error",
         });
       }
     });
@@ -41,11 +43,11 @@ export class JobService implements OnModuleInit {
   async createScanJob(url: string, watch_item_id?: string, userId?: string) {
     const parsed = new URL(url);
     const domain = parsed.hostname;
-    const localJobId = `job_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+    const localJobId = `job_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const job = {
       id: localJobId,
-      type: 'check',
-      status: 'pending',
+      type: "check",
+      status: "pending",
       domain,
       watch_item_id: watch_item_id || null,
       attempt: 0,
@@ -56,7 +58,14 @@ export class JobService implements OnModuleInit {
     this.jobRepository.save(job);
 
     // 2) enqueue in Redis
-    const payload = { localJobId, url, type: job.type, domain, watch_item_id: job.watch_item_id, userId };
+    const payload = {
+      localJobId,
+      url,
+      type: job.type,
+      domain,
+      watch_item_id: job.watch_item_id,
+      userId,
+    };
     const redisJobId = await this.queue.enqueue(payload);
 
     // 3) save mapping redisJobId -> local job
