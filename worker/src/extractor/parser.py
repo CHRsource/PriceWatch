@@ -1,8 +1,8 @@
 # worker/src/extractor/parser.py
 import re
 import time
-from typing import Optional
 from concurrent.futures import ThreadPoolExecutor
+from typing import Iterable, Optional
 
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -10,7 +10,10 @@ from playwright.sync_api import sync_playwright
 # Глобальный executor для запуска синхронного кода в потоках
 executor = ThreadPoolExecutor(max_workers=2)
 
-def render_page_sync(url: str, headless: bool = True, timeout: int = 60000, site: Optional[str] = None):
+
+def render_page_sync(
+    url: str, headless: bool = True, timeout: int = 60000, site: Optional[str] = None
+):
     """Синхронная версия рендеринга страницы"""
     try:
         with sync_playwright() as p:
@@ -29,7 +32,7 @@ def render_page_sync(url: str, headless: bool = True, timeout: int = 60000, site
                     "Chrome/120.0.0.0 Safari/537.36"
                 )
             )
-            
+
             context.add_init_script(
                 """
                 Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
@@ -39,7 +42,7 @@ def render_page_sync(url: str, headless: bool = True, timeout: int = 60000, site
 
             # Навигация
             page.goto(url, timeout=timeout, wait_until="domcontentloaded")
-            
+
             # Ждем загрузки
             time.sleep(2)
 
@@ -71,11 +74,18 @@ def render_page_sync(url: str, headless: bool = True, timeout: int = 60000, site
         print(f"Error in render_page_sync: {e}")
         return None, None
 
-async def render_page(url: str, headless: bool = True, timeout: int = 60000, site: Optional[str] = None):
+
+async def render_page(
+    url: str, headless: bool = True, timeout: int = 60000, site: Optional[str] = None
+):
     """Асинхронная обертка вокруг синхронной функции"""
     import asyncio
+
     loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(executor, render_page_sync, url, headless, timeout, site)
+    return await loop.run_in_executor(
+        executor, render_page_sync, url, headless, timeout, site
+    )
+
 
 # Остальные функции остаются без изменений
 def _clean_price_text(text: Optional[str]) -> str:
@@ -84,12 +94,20 @@ def _clean_price_text(text: Optional[str]) -> str:
     text = text.replace("\u2009", " ").replace("\u202f", " ").replace("\xa0", " ")
     return " ".join(text.split())
 
+
+def _clean_generic_text(text: Optional[str]) -> str:
+    if not text:
+        return ""
+    return " ".join(text.split())
+
+
 def numeric_value(text: str) -> int:
     digits = re.sub(r"[^\d]", "", text or "")
     try:
         return int(digits)
     except:
         return 0
+
 
 def looks_like_size_or_code(text: str) -> bool:
     if not text:
@@ -104,6 +122,7 @@ def looks_like_size_or_code(text: str) -> bool:
         return True
     return False
 
+
 def extract_first_price(text: str) -> str:
     if not text:
         return ""
@@ -117,7 +136,62 @@ def extract_first_price(text: str) -> str:
         return numbers[0]
     return ""
 
-def extract_by_selector(html: str, selector: str = None, site: Optional[str] = None) -> str:
+
+def _iter_elements(soup: BeautifulSoup, selectors: Iterable[str]) -> Iterable[str]:
+    for selector in selectors:
+        if selector == "title":
+            if soup.title:
+                yield soup.title.get_text(" ", strip=True)
+            continue
+        try:
+            element = soup.select_one(selector)
+        except Exception:
+            element = None
+        if element:
+            yield element.get_text(" ", strip=True)
+
+
+def extract_product_name(html: str, site: Optional[str] = None) -> Optional[str]:
+    if not html:
+        return None
+
+    soup = BeautifulSoup(html, "html.parser")
+
+    selectors: list[str] = []
+    if site and "ozon" in site.lower():
+        selectors.extend([
+            "h1",
+            "h1 span",
+            "div[data-widget='webProductHeading'] h1",
+        ])
+    if site and ("wildberries" in site.lower() or site == "wb"):
+        selectors.extend([
+            "h3",
+            "h1",
+            "h2",
+        ])
+
+    selectors.extend([
+        "meta[property='og:title']",
+        "meta[name='og:title']",
+        "meta[property='twitter:title']",
+        "title",
+        "h1",
+        "h2",
+        "h3",
+    ])
+
+    for text in _iter_elements(soup, selectors):
+        cleaned = _clean_generic_text(text)
+        if cleaned:
+            return cleaned
+
+    return None
+
+
+def extract_by_selector(
+    html: str, selector: str = None, site: Optional[str] = None
+) -> str:
     soup = BeautifulSoup(html, "html.parser")
 
     if selector:
@@ -145,7 +219,11 @@ def extract_by_selector(html: str, selector: str = None, site: Optional[str] = N
                 el = soup.select_one(s)
                 if el:
                     raw = _clean_price_text(el.get_text(" ", strip=True))
-                    if (raw and not looks_like_size_or_code(raw) and re.search(r"\d", raw)):
+                    if (
+                        raw
+                        and not looks_like_size_or_code(raw)
+                        and re.search(r"\d", raw)
+                    ):
                         fp = extract_first_price(raw)
                         if fp:
                             return fp
@@ -163,7 +241,11 @@ def extract_by_selector(html: str, selector: str = None, site: Optional[str] = N
                 el = soup.select_one(s)
                 if el:
                     raw = _clean_price_text(el.get_text(" ", strip=True))
-                    if (raw and not looks_like_size_or_code(raw) and re.search(r"\d", raw)):
+                    if (
+                        raw
+                        and not looks_like_size_or_code(raw)
+                        and re.search(r"\d", raw)
+                    ):
                         fp = extract_first_price(raw)
                         if fp:
                             return fp

@@ -4,9 +4,10 @@
 
 ## 🌿 Работа с ветками
 
-### Правило №1: НЕ пушить напрямую в main!
+### Правило №1: НЕ пушить напрямую в main
 
 ❌ **НЕПРАВИЛЬНО:**
+
 ```bash
 git add .
 git commit -m "changes"
@@ -14,6 +15,7 @@ git push origin main  # ← НИКОГДА ТАК НЕ ДЕЛАТЬ!
 ```
 
 ✅ **ПРАВИЛЬНО:**
+
 ```bash
 # Создать feature-ветку
 git checkout -b feature/my-feature
@@ -44,6 +46,7 @@ git checkout -b feature/название-задачи
 ### Именование веток
 
 Используйте префиксы:
+
 - `feature/` - новая функциональность
 - `fix/` - исправление бага
 - `docs/` - документация
@@ -51,6 +54,7 @@ git checkout -b feature/название-задачи
 - `test/` - тесты
 
 **Примеры:**
+
 - `feature/user-profile-endpoints`
 - `feature/watch-items-crud`
 - `fix/auth-token-validation`
@@ -212,7 +216,7 @@ git push --force-with-lease
 
 Эта ветка - **эталонный пример** правильного workflow:
 
-#### Коммиты:
+#### Коммиты
 
 1. `chore: инициализация NestJS проекта для API`
    - package.json, tsconfig.json, nest-cli.json
@@ -316,7 +320,7 @@ git fetch --prune
 
 Если вы впервые работаете с Git:
 
-1. Изучите основы: https://git-scm.com/book/ru/v2
+1. Изучите основы: <https://git-scm.com/book/ru/v2>
 2. Посмотрите пример ветки `feature/api-auth-module-implementation`
 3. Начните с простой задачи
 4. Не бойтесь спрашивать у команды!

@@ -184,7 +184,7 @@
   "threshold_currency": "RUB", // валюта порога (ISO 4217)
   "threshold_percent": 5, // для режима change_pct
   "check_interval_min": 180, // интервал проверки в минутах
-  "status": "active", // active | paused
+  "status": "active", // active | paused | pending | running
   "created_at": "2025-09-30T12:00:00Z",
   "updated_at": "2025-10-01T08:00:00Z",
   "last_checked_at": "2025-10-01T08:00:00Z"
@@ -254,6 +254,13 @@
 - `threshold_percent` — процент изменения (обязательно для режима `change_pct`)
 - `check_interval_min` — интервал проверки в минутах (по умолчанию 60, диапазон 5-1440)
 
+**Статусы наблюдения:**
+
+- `active` — активное наблюдение, проверяется автоматически по расписанию
+- `paused` — приостановлено пользователем или после срабатывания порога (режимы `below` и `in_stock`)
+- `pending` — задача создана и ожидает выполнения (временный статус)
+- `running` — задача в процессе выполнения, парсинг страницы (временный статус)
+
 Заголовок: `Idempotency-Key: <uuid>` (опционально)
 Ответ `201`: объект `WatchItem`.
 
@@ -283,7 +290,7 @@
 - `threshold_currency` — валюта порога
 - `threshold_percent` — процент изменения
 - `check_interval_min` — интервал проверки (5-1440 минут)
-- `status` — статус (`active` | `paused`)
+- `status` — статус (`active` | `paused` | `pending` | `running`)
 
 Ответ `200`: обновлённый объект.
 
@@ -293,7 +300,111 @@
 
 ### POST `/watch-items/{id}/check`
 
-Ручной запуск проверки (ставит задание в очередь). Ответ `201`.
+Ручной запуск проверки (ставит задание в очередь).
+
+**Поведение:**
+
+- Создает задачу в очереди Redis
+- Устанавливает статус `WatchItem` в `pending`
+- При начале выполнения worker'ом статус меняется на `running`
+- По завершении статус возвращается к `active` (или `paused` если сработал порог)
+
+Ответ `201`:
+
+```json
+{
+  "queued": true,
+  "jobId": "job_123",
+  "redisJobId": "rjob_456"
+}
+```
+
+---
+
+## Real-time обновления (SSE)
+
+### GET `/job-events/stream`
+
+Подписка на события в реальном времени через Server-Sent Events (SSE).
+
+**Параметры:**
+
+- `watchItemId` (опционально) — фильтровать события по конкретному товару
+
+**Заголовки:**
+
+- `Authorization: Bearer <token>` — обязательно
+
+**Типы событий:**
+
+1. **job:status** — изменение статуса задачи
+
+```json
+{
+  "type": "job:status",
+  "jobId": "job_123",
+  "watchItemId": "wi_456",
+  "status": "running", // pending | running | done | failed
+  "result": {
+    "price": "1234 ₽",
+    "in_stock": true,
+    "duration_ms": 3500,
+    "screenshot_size": 125000,
+    "parsed_at": "2025-10-01T08:00:30Z"
+  },
+  "error": null
+}
+```
+
+2. **watchItem:update** — обновление статуса WatchItem
+
+```json
+{
+  "type": "watchItem:update",
+  "watchItemId": "wi_456",
+  "status": "active",
+  "lastCheckedAt": "2025-10-01T08:00:00Z"
+}
+```
+
+3. **priceHistory:new** — новая запись в истории цен
+
+```json
+{
+  "type": "priceHistory:new",
+  "watchItemId": "wi_456",
+  "price": 1234.00,
+  "inStock": true,
+  "checkedAt": "2025-10-01T08:00:00Z"
+}
+```
+
+**Пример использования (JavaScript):**
+
+```javascript
+const eventSource = new EventSource('/api/v1/job-events/stream', {
+  headers: { 'Authorization': `Bearer ${token}` }
+});
+
+eventSource.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log('Event received:', data);
+  
+  switch(data.type) {
+    case 'job:status':
+      // Обновить UI статуса задачи
+      break;
+    case 'priceHistory:new':
+      // Добавить новую точку на график
+      break;
+  }
+};
+
+eventSource.onerror = () => {
+  console.error('SSE connection lost');
+  // Переподключение происходит автоматически
+};
+```
 
 ---
 
@@ -433,22 +544,67 @@
     {
       "id": "job_123",
       "type": "check",
-      "status": "running",
+      "status": "done",
       "domain": "shop.example",
       "watch_item_id": "wi_123",
       "attempt": 2,
       "created_at": "2025-10-01T07:59:00Z",
       "started_at": "2025-10-01T08:00:00Z",
-      "duration_ms": 1340
+      "duration_ms": 1340,
+      "result": {
+        "price": "1234 ₽",
+        "in_stock": true,
+        "duration_ms": 3500,
+        "screenshot_size": 125000,
+        "error": null,
+        "parsed_at": "2025-10-01T08:00:30Z"
+      }
     }
   ],
   "total": 12
 }
 ```
 
+**Примечание:** Поле `result` содержит структурированные данные парсинга:
+
+- `price` — строка с ценой (например, "1234 ₽")
+- `in_stock` — boolean, наличие товара
+- `duration_ms` — время выполнения парсинга в миллисекундах
+- `screenshot_size` — размер скриншота в байтах
+- `error` — сообщение об ошибке (null если успешно)
+- `parsed_at` — ISO timestamp времени парсинга
+
 ### GET `/jobs/{id}`
 
 Детали задания (включая краткие логи/причину ошибки).
+
+Ответ включает полную информацию о результате парсинга в поле `result`.
+
+**Структура result при успешном парсинге:**
+
+```json
+{
+  "price": "29990 ₽",
+  "in_stock": true,
+  "duration_ms": 3500,
+  "screenshot_size": 125000,
+  "error": null,
+  "parsed_at": "2025-10-01T08:00:30Z"
+}
+```
+
+**Структура result при ошибке:**
+
+```json
+{
+  "price": null,
+  "in_stock": false,
+  "duration_ms": 1200,
+  "screenshot_size": 0,
+  "error": "Timeout error during page load",
+  "parsed_at": "2025-10-01T08:00:30Z"
+}
+```
 
 (Админ) **POST** `/jobs/{id}/retry` — повторить.
 (Админ) **POST** `/jobs/retry-failed?domain=...` — массово повторить.

@@ -4,6 +4,8 @@
 export enum WatchItemStatus {
   ACTIVE = "active",
   PAUSED = "paused",
+  PENDING = "pending",
+  RUNNING = "running",
 }
 
 /**

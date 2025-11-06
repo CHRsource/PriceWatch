@@ -1,11 +1,15 @@
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
+import * as cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
 import { ValidationExceptionFilter } from "./modules/watch-item/validation-exception.filter";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Cookie parser middleware (required for cookie-based auth)
+  app.use(cookieParser());
 
   // Validation exception filter
   app.useGlobalFilters(new ValidationExceptionFilter());

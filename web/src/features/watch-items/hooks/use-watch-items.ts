@@ -4,6 +4,15 @@ import { toast } from "sonner"
 import type { CreateWatchItemPayload, UpdateWatchItemPayload } from "@/lib/api"
 import { watchItemsAPI } from "@/lib/api"
 import { handleApiError } from "@/lib/error-handler"
+import type { WatchItemDisplay } from "@/lib/schemas/watch-item"
+
+// Transform API response to include camelCase aliases
+function transformWatchItem(item: any): WatchItemDisplay {
+  return {
+    ...item,
+    productName: item.productName || item.product_name,
+  }
+}
 
 // Query keys
 export const watchItemsKeys = {
@@ -23,7 +32,13 @@ export function useWatchItems(params?: {
 }) {
   return useQuery({
     queryKey: watchItemsKeys.list(params),
-    queryFn: () => watchItemsAPI.getAll(params),
+    queryFn: async () => {
+      const data = await watchItemsAPI.getAll(params)
+      return {
+        ...data,
+        items: data.items?.map(transformWatchItem) || [],
+      }
+    },
     staleTime: 30000, // 30 секунд
   })
 }
@@ -32,7 +47,10 @@ export function useWatchItems(params?: {
 export function useWatchItem(id: string) {
   return useQuery({
     queryKey: watchItemsKeys.detail(id),
-    queryFn: () => watchItemsAPI.getById(id),
+    queryFn: async () => {
+      const data = await watchItemsAPI.getById(id)
+      return transformWatchItem(data)
+    },
     enabled: !!id,
   })
 }
@@ -43,11 +61,26 @@ export function useCreateWatchItem() {
 
   return useMutation({
     mutationFn: (payload: CreateWatchItemPayload) => watchItemsAPI.create(payload),
-    onSuccess: () => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
       toast.success("Наблюдение создано", {
         description: "Новое наблюдение успешно добавлено",
       })
+
+      // Автоматически запускаем проверку цены для получения стартовой цены и названия продукта
+      if (data?.id) {
+        try {
+          await watchItemsAPI.runCheck(data.id)
+          // Инвалидируем запросы чтобы обновить данные после проверки
+          setTimeout(() => {
+            queryClient.invalidateQueries({ queryKey: watchItemsKeys.detail(data.id) })
+            queryClient.invalidateQueries({ queryKey: watchItemsKeys.lists() })
+          }, 2000) // Даем время на обработку проверки
+        } catch (error) {
+          // Не показываем ошибку пользователю, т.к. наблюдение уже создано
+          console.error("Failed to run initial check:", error)
+        }
+      }
     },
     onError: (error: unknown) => {
       handleApiError(error, "Не удалось создать наблюдение")

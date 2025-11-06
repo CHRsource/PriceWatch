@@ -14,11 +14,11 @@ import { Redis } from "ioredis";
     {
       provide: "REDIS_CLIENT",
       useFactory: (configService: ConfigService) => {
-        return new Redis({
-          host: configService.get("REDIS_HOST", "localhost"),
-          port: configService.get("REDIS_PORT", 6379),
-          // другие настройки Redis
-        });
+        const redisUrl = configService.get(
+          "REDIS_URL",
+          "redis://localhost:6379",
+        );
+        return new Redis(redisUrl);
       },
       inject: [ConfigService],
     },

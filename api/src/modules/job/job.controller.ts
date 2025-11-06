@@ -61,22 +61,32 @@ export class JobController {
   }
 
   @Get(":id")
-  @ApiOperation({ summary: "Получить детали задания по ID" })
+  @ApiOperation({
+    summary: "Получить детали задания по ID",
+    description:
+      "Возвращает полную информацию о задании включая результаты парсинга (если задание выполнено)",
+  })
   @ApiResponse({
     status: 200,
-    description: "Информация о задании",
+    description: "Информация о задании с результатами парсинга",
     schema: {
       example: {
         id: "job_123",
         type: "check",
-        status: "failed",
-        domain: "shop.example",
+        status: "done",
+        domain: "ozon.ru",
         watch_item_id: "wi_123",
-        attempt: 3,
+        attempt: 1,
         created_at: "2025-10-01T07:59:00Z",
         started_at: "2025-10-01T08:00:00Z",
-        duration_ms: 1340,
-        errorMessage: "Timeout error during request",
+        duration_ms: 3500,
+        result: {
+          price: "1234 ₽",
+          availability: true,
+          duration_ms: 3500,
+          screenshot_size: 125000,
+          parsed_at: "2025-10-01T08:00:30Z",
+        },
       },
     },
   })

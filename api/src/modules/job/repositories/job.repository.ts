@@ -62,12 +62,15 @@ export class JobRepository {
     return this.jobs.find((job) => job.id === id);
   }
 
-  save(job: Job): Job {
+  save(job: Job & { redis_job_id?: string }): Job {
     this.jobs.push(job);
     return job;
   }
 
-  update(id: string, partial: Partial<Job>): Job | undefined {
+  update(
+    id: string,
+    partial: Partial<Job & { redis_job_id?: string }>,
+  ): Job | undefined {
     const job = this.findOne(id);
     if (!job) return undefined;
     Object.assign(job, partial);

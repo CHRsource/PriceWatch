@@ -46,6 +46,11 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((val) => (val === undefined ? true : val === "true")),
+  VITE_ENABLE_SSE: z
+    .string()
+    .optional()
+    .default("false")
+    .transform((val) => val === "true"),
 })
 
 /**
@@ -61,6 +66,7 @@ function parseEnv() {
     VITE_MOCK_NOTIFICATIONS: import.meta.env.VITE_MOCK_NOTIFICATIONS,
     VITE_MOCK_SOURCES: import.meta.env.VITE_MOCK_SOURCES,
     VITE_MOCK_USER: import.meta.env.VITE_MOCK_USER,
+    VITE_ENABLE_SSE: import.meta.env.VITE_ENABLE_SSE,
   })
 
   if (!result.success) {

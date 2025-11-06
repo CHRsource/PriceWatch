@@ -1,8 +1,8 @@
 import { useLocation } from "react-router-dom"
 
+import { ROUTES } from "@/app/routes"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { ROUTES } from "@/app/routes"
 
 const PAGE_TITLES: Record<string, string> = {
   [ROUTES.DASHBOARD]: "Отслеживаемые товары",

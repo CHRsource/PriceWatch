@@ -2,6 +2,7 @@ import {
   IconCircleCheckFilled,
   IconDotsVertical,
   IconExternalLink,
+  IconLoader2,
   IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
@@ -55,7 +56,9 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
 
       return (
         <div className="flex flex-col gap-1 pl-2">
-          <div className="font-medium">{row.original.productName}</div>
+          <div className="font-medium max-w-xs truncate" title={row.original.productName}>
+            {row.original.productName}
+          </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className={`px-1.5 ${domainBadgeColor}`}>
               {domain}
@@ -142,6 +145,16 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
     header: "Статус",
     cell: ({ row }) => {
       const status = row.original.status
+
+      if (status === "pending" || status === "running") {
+        return (
+          <Badge variant="outline" className="text-blue-500">
+            <IconLoader2 className="size-3.5 animate-spin" />
+            {status === "pending" ? "Ожидание..." : "Выполняется..."}
+          </Badge>
+        )
+      }
+
       return (
         <Badge
           variant="outline"
@@ -199,9 +212,9 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
       // Получаем хуки из мета данных таблицы
       const meta = table.options.meta as
         | {
-            runCheck?: (id: string) => void
-            updateItem?: (params: { id: string; payload: { status: string } }) => void
-          }
+          runCheck?: (id: string) => void
+          updateItem?: (params: { id: string; payload: { status: string } }) => void
+        }
         | undefined
       const runCheck = meta?.runCheck
       const updateItem = meta?.updateItem
@@ -225,8 +238,13 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
                   runCheck(row.original.id)
                 }
               }}
+              disabled={row.original.status === "pending" || row.original.status === "running"}
             >
-              <IconPlayerPlay className="size-4" />
+              {row.original.status === "pending" || row.original.status === "running" ? (
+                <IconLoader2 className="size-4 animate-spin" />
+              ) : (
+                <IconPlayerPlay className="size-4" />
+              )}
               Проверить сейчас
             </DropdownMenuItem>
             <DropdownMenuItem
