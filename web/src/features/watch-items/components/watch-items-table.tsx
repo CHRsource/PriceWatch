@@ -212,9 +212,9 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
       // Получаем хуки из мета данных таблицы
       const meta = table.options.meta as
         | {
-          runCheck?: (id: string) => void
-          updateItem?: (params: { id: string; payload: { status: string } }) => void
-        }
+            runCheck?: (id: string) => void
+            updateItem?: (params: { id: string; payload: { status: string } }) => void
+          }
         | undefined
       const runCheck = meta?.runCheck
       const updateItem = meta?.updateItem

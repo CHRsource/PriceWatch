@@ -44,7 +44,9 @@ interface PriceHistoryEvent {
 
 type JobEvent = JobStatusEvent | WatchItemUpdateEvent | PriceHistoryEvent
 
-type WatchItemCacheEntry = (WatchItemDisplay & { last_error?: string; [key: string]: unknown }) | null
+type WatchItemCacheEntry =
+  | (WatchItemDisplay & { last_error?: string; [key: string]: unknown })
+  | null
 
 interface WatchItemsListQueryData {
   items: WatchItemCacheEntry[]
@@ -128,9 +130,7 @@ export function useJobEvents(watchItemId?: string) {
   useEffect(() => {
     // Проверяем, включен ли SSE
     if (!config.VITE_ENABLE_SSE) {
-      console.log(
-        "SSE: Disabled by configuration. Set VITE_ENABLE_SSE=true to enable."
-      )
+      console.log("SSE: Disabled by configuration. Set VITE_ENABLE_SSE=true to enable.")
       return
     }
 
