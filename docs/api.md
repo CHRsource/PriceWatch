@@ -303,12 +303,14 @@
 Ручной запуск проверки (ставит задание в очередь).
 
 **Поведение:**
+
 - Создает задачу в очереди Redis
 - Устанавливает статус `WatchItem` в `pending`
 - При начале выполнения worker'ом статус меняется на `running`
 - По завершении статус возвращается к `active` (или `paused` если сработал порог)
 
 Ответ `201`:
+
 ```json
 {
   "queued": true,
@@ -326,14 +328,17 @@
 Подписка на события в реальном времени через Server-Sent Events (SSE).
 
 **Параметры:**
+
 - `watchItemId` (опционально) — фильтровать события по конкретному товару
 
 **Заголовки:**
+
 - `Authorization: Bearer <token>` — обязательно
 
 **Типы событий:**
 
 1. **job:status** — изменение статуса задачи
+
 ```json
 {
   "type": "job:status",
@@ -352,6 +357,7 @@
 ```
 
 2. **watchItem:update** — обновление статуса WatchItem
+
 ```json
 {
   "type": "watchItem:update",
@@ -362,6 +368,7 @@
 ```
 
 3. **priceHistory:new** — новая запись в истории цен
+
 ```json
 {
   "type": "priceHistory:new",
@@ -373,6 +380,7 @@
 ```
 
 **Пример использования (JavaScript):**
+
 ```javascript
 const eventSource = new EventSource('/api/v1/job-events/stream', {
   headers: { 'Authorization': `Bearer ${token}` }
@@ -558,6 +566,7 @@ eventSource.onerror = () => {
 ```
 
 **Примечание:** Поле `result` содержит структурированные данные парсинга:
+
 - `price` — строка с ценой (например, "1234 ₽")
 - `in_stock` — boolean, наличие товара
 - `duration_ms` — время выполнения парсинга в миллисекундах
@@ -572,6 +581,7 @@ eventSource.onerror = () => {
 Ответ включает полную информацию о результате парсинга в поле `result`.
 
 **Структура result при успешном парсинге:**
+
 ```json
 {
   "price": "29990 ₽",
@@ -584,6 +594,7 @@ eventSource.onerror = () => {
 ```
 
 **Структура result при ошибке:**
+
 ```json
 {
   "price": null,
