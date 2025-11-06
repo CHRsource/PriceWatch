@@ -1,8 +1,6 @@
 # Docker Compose для Production
 # Запускает все сервисы в контейнерах
 
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
@@ -79,12 +77,15 @@ services:
     build:
       context: ./web
       dockerfile: Dockerfile
+      args:
+        # Переменные для Vite на этапе сборки
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+        VITE_ENABLE_MOCKS: ${VITE_ENABLE_MOCKS:-false}
+        VITE_ENABLE_SSE: ${VITE_ENABLE_SSE:-true}
     container_name: pricewatch-web
     restart: unless-stopped
     ports:
       - "3001:80"
-    env_file:
-      - ./web/.env
     depends_on:
       - api
     networks:
@@ -97,11 +98,9 @@ services:
       dockerfile: Dockerfile
     container_name: pricewatch-worker
     restart: unless-stopped
-    env_file:
-      - ./worker/.env
     environment:
-      REDIS_URL: ${WORKER_REDIS_URL:-redis://redis:6379}
-      LOG_LEVEL: ${WORKER_LOG_LEVEL:-INFO}
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: INFO
     depends_on:
       postgres:
         condition: service_healthy

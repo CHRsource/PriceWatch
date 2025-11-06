@@ -3,6 +3,16 @@ FROM node:18-alpine AS builder
 
 WORKDIR /app
 
+# Build arguments for Vite
+ARG VITE_API_URL=/api/v1
+ARG VITE_ENABLE_MOCKS=false
+ARG VITE_ENABLE_SSE=true
+
+# Set as environment variables for Vite
+ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_ENABLE_MOCKS=$VITE_ENABLE_MOCKS
+ENV VITE_ENABLE_SSE=$VITE_ENABLE_SSE
+
 # Copy package files
 COPY package*.json ./
 
