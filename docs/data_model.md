@@ -40,7 +40,7 @@ erDiagram
         string threshold_currency
         decimal threshold_percent
         int check_interval_min
-        enum status
+        enum status "active | paused | pending | running"
         decimal reference_price
         timestamp reference_price_updated_at
         timestamp created_at
@@ -55,6 +55,7 @@ erDiagram
         string currency
         boolean in_stock
         string snapshot_path
+        text error_message
         timestamp checked_at
     }
 
@@ -138,7 +139,7 @@ CREATE TABLE watch_items (
 
     -- Настройки проверки
     check_interval_min INTEGER DEFAULT 60,  -- Интервал проверки в минутах
-    status VARCHAR(20) DEFAULT 'active',    -- 'active' | 'paused'
+    status VARCHAR(20) DEFAULT 'active',    -- 'active' | 'paused' | 'pending' | 'running'
 
     -- Базовая цена для отслеживания изменений (для режима change_pct)
     reference_price NUMERIC(12,2),          -- Цена, от которой считаем изменения
@@ -172,7 +173,11 @@ CREATE INDEX idx_watch_items_next_check ON watch_items(last_checked_at)
 - `check_interval_min` — как часто парсить страницу (по умолчанию 60 минут)
 - `reference_price` — базовая цена для расчета изменений (автоматически обновляется после каждого уведомления)
 - `reference_price_updated_at` — когда была обновлена базовая цена
-- `status` — активно/приостановлено
+- `status` — статус наблюдения:
+  - `active` — активное, проверяется по расписанию
+  - `paused` — приостановлено пользователем или после срабатывания порога
+  - `pending` — задача создана и ожидает выполнения
+  - `running` — задача в процессе выполнения (парсинг страницы)
 
 ---
 
@@ -190,6 +195,9 @@ CREATE TABLE price_history (
 
     -- Snapshot
     snapshot_path VARCHAR(500),  -- Путь к HTML файлу (локальная ФС)
+
+    -- Ошибки парсинга
+    error_message TEXT,  -- Сообщение об ошибке при неудачном парсинге
 
     -- Временная метка
     checked_at TIMESTAMP DEFAULT NOW(),
@@ -209,6 +217,7 @@ CREATE INDEX idx_price_history_recent ON price_history(checked_at DESC)
 - `currency` — валюта (RUB, USD, EUR и т.д.)
 - `in_stock` — доступность товара
 - `snapshot_path` — путь к сохраненному HTML (например, `/data/snapshots/{watch_item_id}/{timestamp}.html`)
+- `error_message` — сообщение об ошибке при неудачном парсинге (например, "Timeout error", "Page not found")
 - Уникальный индекс по `(watch_item_id, checked_at)` предотвращает дубликаты
 
 ---
@@ -391,6 +400,50 @@ LIMIT 100;
 ---
 
 ## 5) Redis структуры
+
+### Job Queue (очередь задач)
+
+```
+LIST: job_queue
+ITEMS: [rjob_123, rjob_124, ...]
+DESCRIPTION: Очередь ID задач для обработки worker'ами
+```
+
+### Job Data (данные задачи)
+
+```
+KEY: job:{redisJobId}
+TYPE: Hash
+FIELDS:
+  - payload: JSON с параметрами задачи (url, domain, localJobId, etc.)
+  - status: "pending" | "running" | "done" | "failed"
+  - created_at: ISO timestamp создания
+  - started_at: ISO timestamp начала выполнения
+  - finished_at: ISO timestamp завершения
+  - result: JSON с результатами парсинга
+  - error: Сообщение об ошибке (если failed)
+TTL: 24 часа (по умолчанию, настраивается через REDIS_JOB_TTL_SECONDS)
+```
+
+**Пример структуры result:**
+```json
+{
+  "price": "1234 ₽",
+  "in_stock": true,
+  "duration_ms": 3500,
+  "screenshot_size": 125000,
+  "error": null,
+  "parsed_at": "2025-10-01T08:00:30Z"
+}
+```
+
+### Job Events (Pub/Sub канал)
+
+```
+CHANNEL: job_events
+MESSAGES: JSON события об изменении статуса задач
+FORMAT: {"redisJobId": "rjob_123", "status": "running", "result": {...}}
+```
 
 ### Idempotency keys
 
