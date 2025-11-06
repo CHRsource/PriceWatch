@@ -79,6 +79,7 @@ export class Job {
     screenshot_size?: number;
     error?: string | null;
     parsed_at?: string;
+    product_name?: string | null;
   };
 
   redis_job_id?: string;

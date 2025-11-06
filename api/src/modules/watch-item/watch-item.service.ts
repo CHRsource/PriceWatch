@@ -83,7 +83,12 @@ export class WatchItemService {
       take: query.limit ?? 20,
     });
 
-    return { items, total };
+    // Enrich items with price data from price_history
+    const enrichedItems = await Promise.all(
+      items.map((item) => this.enrichWithPriceData(item)),
+    );
+
+    return { items: enrichedItems, total };
   }
 
   async findOne(userId: string, id: string): Promise<WatchItem> {
@@ -92,7 +97,7 @@ export class WatchItemService {
         where: { id, user_id: userId },
       });
       if (!item) throw new NotFoundException("Watch item not found");
-      return item;
+      return await this.enrichWithPriceData(item);
     } catch (error) {
       // Дополнительная защита на случай, если пайп не сработает
       if (error instanceof QueryFailedError) {
@@ -246,5 +251,36 @@ export class WatchItemService {
     });
     if (!snap) throw new NotFoundException("Snapshot not found");
     return snap;
+  }
+
+  // Private helper to enrich watch item with price data from price_history
+  private async enrichWithPriceData(item: WatchItem): Promise<any> {
+    // Get the last 2 price history entries for current and previous price
+    const priceHistory = await this.priceHistoryRepository.find({
+      where: { watch_item_id: item.id },
+      order: { checked_at: "DESC" },
+      take: 2,
+    });
+
+    const lastEntry = priceHistory[0];
+    const previousEntry = priceHistory[1];
+
+    // Get notification count (if needed)
+    // For now, we'll skip this to keep it simple
+
+    return {
+      ...item,
+      currentPrice: lastEntry?.price
+        ? parseFloat(lastEntry.price.toString())
+        : undefined,
+      previousPrice: previousEntry?.price
+        ? parseFloat(previousEntry.price.toString())
+        : lastEntry?.price
+          ? parseFloat(lastEntry.price.toString())
+          : undefined,
+      currency: lastEntry?.currency || "RUB",
+      inStock: lastEntry?.in_stock ?? undefined,
+      notificationCount: 0, // TODO: implement if needed
+    };
   }
 }

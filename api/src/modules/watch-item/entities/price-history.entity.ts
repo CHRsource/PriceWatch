@@ -33,6 +33,9 @@ export class PriceHistory {
   @Column({ type: "text", nullable: true })
   error_message?: string;
 
+  @Column({ type: "text", nullable: true })
+  product_name?: string;
+
   @CreateDateColumn()
   checked_at: Date;
 

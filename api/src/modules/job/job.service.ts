@@ -1,17 +1,11 @@
-import {
-  Injectable,
-  NotFoundException,
-  OnModuleInit,
-  Inject,
-  forwardRef,
-} from "@nestjs/common";
+import { Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { JobRepository } from "./repositories";
 import { Job } from "./entities";
 import { FindJobsDto } from "./dto";
 import { JobQueueService } from "./job-queue.service";
-import { JobEventsController } from "./job-events.controller";
+import { JobEventsService } from "./job-events.service";
 import { WatchItem } from "../watch-item/entities/watch-item.entity";
 import { PriceHistory } from "../watch-item/entities/price-history.entity";
 import { WatchItemStatus } from "../../common/enums";
@@ -25,8 +19,7 @@ export class JobService implements OnModuleInit {
     private readonly watchItemRepository: Repository<WatchItem>,
     @InjectRepository(PriceHistory)
     private readonly priceHistoryRepository: Repository<PriceHistory>,
-    @Inject(forwardRef(() => JobEventsController))
-    private readonly eventsController: JobEventsController,
+    private readonly jobEventsService: JobEventsService,
   ) {}
 
   async onModuleInit() {
@@ -82,7 +75,7 @@ export class JobService implements OnModuleInit {
             console.log(
               `[JobService] Emitting SSE: job running for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
             );
-            this.eventsController.emitJobStatusUpdate({
+            this.jobEventsService.emitJobStatusUpdate({
               jobId: job.id,
               watchItemId: job.watch_item_id,
               userId: watchItem?.user_id,
@@ -104,6 +97,7 @@ export class JobService implements OnModuleInit {
                   screenshot_size: resultData.screenshot_size,
                   error: resultData.error,
                   parsed_at: resultData.parsed_at,
+                  product_name: resultData.product_name,
                 }
               : undefined,
           });
@@ -112,10 +106,17 @@ export class JobService implements OnModuleInit {
             const watchItem = await this.watchItemRepository.findOne({
               where: { id: job.watch_item_id },
             });
-            await this.watchItemRepository.update(job.watch_item_id, {
+            const updateData: any = {
               status: WatchItemStatus.ACTIVE,
               last_checked_at: new Date(),
-            });
+            };
+            if (resultData?.product_name) {
+              updateData.product_name = resultData.product_name;
+            }
+            await this.watchItemRepository.update(
+              job.watch_item_id,
+              updateData,
+            );
             // Сохраняем результат в price_history
             if (resultData) {
               await this.savePriceHistory(job.watch_item_id, resultData);
@@ -123,7 +124,7 @@ export class JobService implements OnModuleInit {
               console.log(
                 `[JobService] Emitting SSE: price history update for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
               );
-              this.eventsController.emitPriceHistoryUpdate({
+              this.jobEventsService.emitPriceHistoryUpdate({
                 watchItemId: job.watch_item_id,
                 userId: watchItem?.user_id,
                 price: resultData.price
@@ -137,13 +138,14 @@ export class JobService implements OnModuleInit {
                 checkedAt: resultData.parsed_at
                   ? new Date(resultData.parsed_at)
                   : new Date(),
+                productName: resultData.product_name,
               });
             }
             // Отправляем SSE событие о завершении job
             console.log(
               `[JobService] Emitting SSE: job done for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
             );
-            this.eventsController.emitJobStatusUpdate({
+            this.jobEventsService.emitJobStatusUpdate({
               jobId: job.id,
               watchItemId: job.watch_item_id,
               userId: watchItem?.user_id,
@@ -180,7 +182,7 @@ export class JobService implements OnModuleInit {
             console.log(
               `[JobService] Emitting SSE: job failed for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
             );
-            this.eventsController.emitJobStatusUpdate({
+            this.jobEventsService.emitJobStatusUpdate({
               jobId: job.id,
               watchItemId: job.watch_item_id,
               userId: watchItem?.user_id,
@@ -280,6 +282,7 @@ export class JobService implements OnModuleInit {
         currency: "RUB", // TODO: определять валюту из результата парсинга
         in_stock: resultData.in_stock ?? false,
         error_message: resultData.error ?? undefined,
+        product_name: resultData.product_name ?? undefined,
         checked_at: resultData.parsed_at
           ? new Date(resultData.parsed_at)
           : new Date(),

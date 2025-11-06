@@ -56,7 +56,9 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
 
       return (
         <div className="flex flex-col gap-1 pl-2">
-          <div className="font-medium">{row.original.productName}</div>
+          <div className="font-medium max-w-xs truncate" title={row.original.productName}>
+            {row.original.productName}
+          </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className={`px-1.5 ${domainBadgeColor}`}>
               {domain}
@@ -210,9 +212,9 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
       // Получаем хуки из мета данных таблицы
       const meta = table.options.meta as
         | {
-            runCheck?: (id: string) => void
-            updateItem?: (params: { id: string; payload: { status: string } }) => void
-          }
+          runCheck?: (id: string) => void
+          updateItem?: (params: { id: string; payload: { status: string } }) => void
+        }
         | undefined
       const runCheck = meta?.runCheck
       const updateItem = meta?.updateItem
