@@ -6,13 +6,17 @@ import {
   HttpStatus,
   UseGuards,
   Request,
+  Response,
+  Query,
 } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiQuery,
 } from "@nestjs/swagger";
+import { Response as ExpressResponse } from "express";
 import { AuthService } from "./auth.service";
 import {
   RegisterDto,
@@ -66,6 +70,13 @@ export class AuthController {
     summary: "Вход в систему",
     description: "Аутентификация пользователя и получение JWT токенов",
   })
+  @ApiQuery({
+    name: "use_cookies",
+    required: false,
+    type: Boolean,
+    description:
+      "Если true, токены будут установлены в httpOnly cookies (рекомендуется для SSE)",
+  })
   @ApiResponse({
     status: 200,
     description: "Успешная аутентификация",
@@ -90,8 +101,33 @@ export class AuthController {
       },
     },
   })
-  async login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Query("use_cookies") useCookies?: string,
+    @Response({ passthrough: true }) res?: ExpressResponse,
+  ) {
+    const tokens = await this.authService.login(loginDto);
+
+    // Set cookies if requested (recommended for SSE)
+    if (useCookies === "true" && res) {
+      // Set access token cookie (1 hour)
+      res.cookie("access_token", tokens.access_token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 3600 * 1000, // 1 hour in milliseconds
+      });
+
+      // Set refresh token cookie (7 days)
+      res.cookie("refresh_token", tokens.refresh_token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 7 * 24 * 3600 * 1000, // 7 days in milliseconds
+      });
+    }
+
+    return tokens;
   }
 
   @Post("refresh")
@@ -141,7 +177,16 @@ export class AuthController {
     status: 401,
     description: "Не авторизован",
   })
-  async logout(@Request() req: any) {
+  async logout(
+    @Request() req: any,
+    @Response({ passthrough: true }) res?: ExpressResponse,
+  ) {
+    // Clear cookies if they exist
+    if (res) {
+      res.clearCookie("access_token");
+      res.clearCookie("refresh_token");
+    }
+
     return this.authService.logout(req.user.userId);
   }
 

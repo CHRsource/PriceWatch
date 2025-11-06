@@ -1,7 +1,11 @@
 import re
 from urllib.parse import urlparse
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+
+# Загрузка переменных окружения из .env файла
+load_dotenv()
 
 from .llm_client import ask_llm_for_selectors
 from .parser import extract_by_selector, extract_first_price, render_page

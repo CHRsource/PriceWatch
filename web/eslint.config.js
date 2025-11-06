@@ -27,6 +27,7 @@ export default defineConfig([
       "simple-import-sort/imports": "error",
       "simple-import-sort/exports": "error",
       "react-refresh/only-export-components": "warn",
+      "no-explicit-any": "warn",
     },
   },
 ])

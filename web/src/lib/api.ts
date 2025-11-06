@@ -16,6 +16,7 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  withCredentials: true, // Enable sending cookies with requests
 })
 
 // Перехватчик запросов для добавления JWT токена
@@ -79,7 +80,11 @@ apiClient.interceptors.response.use(
 // API методы для аутентификации
 export const authAPI = {
   login: async (email: string, password: string) => {
-    const response = await apiClient.post("/auth/login", { email, password })
+    // Use cookie-based auth for SSE support
+    const response = await apiClient.post("/auth/login?use_cookies=true", {
+      email,
+      password,
+    })
     return response.data
   },
 
@@ -155,7 +160,7 @@ export interface UpdateWatchItemPayload {
   threshold_currency?: string
   threshold_percent?: number
   check_interval_min?: number
-  status?: "active" | "paused"
+  status?: "active" | "paused" | "pending" | "running"
 }
 
 export const watchItemsAPI = {

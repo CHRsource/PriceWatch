@@ -22,6 +22,7 @@ import {
   PaginatedResponseDto,
 } from "../../common/dto/pagination.dto";
 import { QueryFailedError } from "typeorm";
+import { JobService } from "../job/job.service";
 
 @Injectable()
 export class WatchItemService {
@@ -32,6 +33,7 @@ export class WatchItemService {
     private readonly priceHistoryRepository: Repository<PriceHistory>,
     @InjectRepository(Snapshot)
     private readonly snapshotRepository: Repository<Snapshot>,
+    private readonly jobService: JobService,
   ) {}
 
   async create(userId: string, dto: CreateWatchItemDto): Promise<WatchItem> {
@@ -81,7 +83,12 @@ export class WatchItemService {
       take: query.limit ?? 20,
     });
 
-    return { items, total };
+    // Enrich items with price data from price_history
+    const enrichedItems = await Promise.all(
+      items.map((item) => this.enrichWithPriceData(item)),
+    );
+
+    return { items: enrichedItems, total };
   }
 
   async findOne(userId: string, id: string): Promise<WatchItem> {
@@ -90,7 +97,7 @@ export class WatchItemService {
         where: { id, user_id: userId },
       });
       if (!item) throw new NotFoundException("Watch item not found");
-      return item;
+      return await this.enrichWithPriceData(item);
     } catch (error) {
       // Дополнительная защита на случай, если пайп не сработает
       if (error instanceof QueryFailedError) {
@@ -138,9 +145,35 @@ export class WatchItemService {
     await this.watchItemRepository.remove(item);
   }
 
-  async manualCheck(userId: string, id: string): Promise<{ queued: boolean }> {
-    await this.findOne(userId, id);
-    return { queued: true };
+  async manualCheck(
+    userId: string,
+    id: string,
+  ): Promise<{ queued: boolean; jobId: string; redisJobId: string }> {
+    const item = await this.findOne(userId, id);
+
+    const { jobId, queuedAs } = await this.jobService.createScanJob(
+      item.url,
+      item.id,
+      userId,
+    );
+
+    // Устанавливаем статус pending при создании задачи
+    await this.watchItemRepository.update(item.id, {
+      status: "pending" as any,
+      last_checked_at: new Date(),
+    });
+
+    return { queued: true, jobId, redisJobId: queuedAs };
+  }
+
+  // Метод для обновления статуса WatchItem (используется в JobService)
+  async updateStatus(
+    watchItemId: string,
+    status: "pending" | "running" | "active" | "paused",
+  ): Promise<void> {
+    await this.watchItemRepository.update(watchItemId, {
+      status: status as any,
+    });
   }
 
   async getHistory(
@@ -218,5 +251,36 @@ export class WatchItemService {
     });
     if (!snap) throw new NotFoundException("Snapshot not found");
     return snap;
+  }
+
+  // Private helper to enrich watch item with price data from price_history
+  private async enrichWithPriceData(item: WatchItem): Promise<any> {
+    // Get the last 2 price history entries for current and previous price
+    const priceHistory = await this.priceHistoryRepository.find({
+      where: { watch_item_id: item.id },
+      order: { checked_at: "DESC" },
+      take: 2,
+    });
+
+    const lastEntry = priceHistory[0];
+    const previousEntry = priceHistory[1];
+
+    // Get notification count (if needed)
+    // For now, we'll skip this to keep it simple
+
+    return {
+      ...item,
+      currentPrice: lastEntry?.price
+        ? parseFloat(lastEntry.price.toString())
+        : undefined,
+      previousPrice: previousEntry?.price
+        ? parseFloat(previousEntry.price.toString())
+        : lastEntry?.price
+          ? parseFloat(lastEntry.price.toString())
+          : undefined,
+      currency: lastEntry?.currency || "RUB",
+      inStock: lastEntry?.in_stock ?? undefined,
+      notificationCount: 0, // TODO: implement if needed
+    };
   }
 }

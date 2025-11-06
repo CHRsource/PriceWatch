@@ -35,8 +35,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
-
 import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
+
 import { columns } from "./columns"
 import { DraggableRow } from "./draggable-row"
 import { TablePagination } from "./table-pagination"

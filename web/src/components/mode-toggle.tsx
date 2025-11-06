@@ -10,7 +10,7 @@ export function ModeToggle() {
   const cycleTheme = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    
+
     // Cycle: light → dark → system → light
     if (theme === "light") {
       setTheme("dark")
@@ -46,9 +46,7 @@ export function ModeToggle() {
           <span className="sr-only">Переключить тему</span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>
-        {getThemeLabel()}
-      </TooltipContent>
+      <TooltipContent>{getThemeLabel()}</TooltipContent>
     </Tooltip>
   )
 }

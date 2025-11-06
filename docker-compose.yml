@@ -58,6 +58,8 @@ services:
       NODE_ENV: development
       DB_HOST: postgres
       REDIS_HOST: redis
+      # ВАЖНО: Для cookie-based auth укажите конкретный origin фронтенда
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
     depends_on:
       postgres:
         condition: service_healthy
@@ -96,13 +98,10 @@ services:
     container_name: pricewatch-worker
     restart: unless-stopped
     env_file:
-      - ./api/.env
-    expose:
-      - "8000"
+      - ./worker/.env
     environment:
-      NODE_ENV: development
-      DB_HOST: postgres
-      REDIS_HOST: redis
+      REDIS_URL: ${WORKER_REDIS_URL:-redis://redis:6379}
+      LOG_LEVEL: ${WORKER_LOG_LEVEL:-INFO}
     depends_on:
       postgres:
         condition: service_healthy

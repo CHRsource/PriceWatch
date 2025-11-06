@@ -40,4 +40,10 @@ export class WatchItemResponseDto {
 
   @ApiProperty()
   updated_at: Date;
+
+  @ApiProperty({ required: false })
+  last_checked_at?: Date;
+
+  @ApiProperty({ required: false })
+  product_name?: string;
 }

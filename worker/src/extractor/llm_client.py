@@ -1,8 +1,12 @@
 import json
 
 import openai
+from dotenv import load_dotenv
 
-# Настрой API ключ через окружение: export OPENAI_API_KEY="..."
+# Загрузка переменных окружения из .env файла
+load_dotenv()
+
+# API ключ загружается из переменной окружения OPENAI_API_KEY
 OPENAI_MODEL = "gpt-5-mini"
 
 

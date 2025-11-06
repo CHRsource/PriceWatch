@@ -60,4 +60,27 @@ export class Job {
     required: false,
   })
   errorMessage?: string | null;
+
+  @ApiProperty({
+    example: {
+      price: "1234 ₽",
+      in_stock: true,
+      duration_ms: 3500,
+      screenshot_size: 125000,
+      parsed_at: "2025-10-01T08:00:30Z",
+    },
+    description: "Результат парсинга",
+    required: false,
+  })
+  result?: {
+    price?: string | null;
+    in_stock?: boolean | null;
+    duration_ms?: number;
+    screenshot_size?: number;
+    error?: string | null;
+    parsed_at?: string;
+    product_name?: string | null;
+  };
+
+  redis_job_id?: string;
 }

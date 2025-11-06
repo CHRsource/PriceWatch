@@ -11,6 +11,7 @@ export { EditItemDialog } from "./components/edit-item-dialog"
 export { WatchItemForm } from "./components/watch-item-form"
 export { WatchItemsCards } from "./components/watch-items-cards"
 export { WatchItemsTable } from "./components/watch-items-table"
+export { useJobEvents } from "./hooks/use-job-events"
 export {
   useCreateWatchItem,
   useDeleteWatchItem,

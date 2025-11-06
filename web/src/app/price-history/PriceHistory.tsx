@@ -1,11 +1,14 @@
 import { ErrorState, TableSkeleton } from "@/components/feedback"
-import { useWatchItems, WatchItemsCards } from "@/features/watch-items"
+import { useJobEvents, useWatchItems, WatchItemsCards } from "@/features/watch-items"
 import { usePageTitle } from "@/hooks/use-page-title"
 
 export default function PriceHistory() {
   usePageTitle("История цен")
 
   const { data, isLoading, isError, error, refetch } = useWatchItems()
+
+  // Подключаемся к SSE для автоматического обновления статусов
+  useJobEvents()
 
   return (
     <>
