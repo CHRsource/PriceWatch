@@ -5,6 +5,7 @@ import {
   IconCircleCheckFilled,
   IconClock,
   IconDotsVertical,
+  IconLoader2,
   IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
@@ -100,6 +101,12 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                         >
                           {item.domain === "ozon.ru" ? "OZON" : "WB"}
                         </Badge>
+                        {(item.status === "pending" || item.status === "running") && (
+                          <Badge variant="outline" className="bg-blue-500/10 text-blue-500">
+                            <IconLoader2 className="size-3 animate-spin" />
+                            {item.status === "pending" ? "Ожидание..." : "Выполняется..."}
+                          </Badge>
+                        )}
                       </div>
 
                       {/* Кнопки действий */}
@@ -136,8 +143,19 @@ export function WatchItemsCards({ data }: WatchItemsCardsProps) {
                               size="icon"
                               className="size-8"
                               onClick={() => runCheckMutation.mutate(item.id)}
+                              disabled={
+                                runCheckMutation.isPending ||
+                                item.status === "pending" ||
+                                item.status === "running"
+                              }
                             >
-                              <IconReload className="size-4" />
+                              {runCheckMutation.isPending ||
+                              item.status === "pending" ||
+                              item.status === "running" ? (
+                                <IconLoader2 className="size-4 animate-spin" />
+                              ) : (
+                                <IconReload className="size-4" />
+                              )}
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>

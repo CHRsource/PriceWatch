@@ -10,7 +10,7 @@ export const watchItemSchema = z.object({
   threshold_currency: z.string().optional(),
   threshold_percent: z.number().optional(),
   check_interval_min: z.number(),
-  status: z.enum(["active", "paused"]),
+  status: z.enum(["active", "paused", "pending", "running"]),
   reference_price: z.number().nullable().optional(),
   reference_price_updated_at: z.string().nullable().optional(),
   created_at: z.string(),

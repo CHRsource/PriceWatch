@@ -2,6 +2,7 @@ import {
   IconCircleCheckFilled,
   IconDotsVertical,
   IconExternalLink,
+  IconLoader2,
   IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
@@ -142,6 +143,16 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
     header: "Статус",
     cell: ({ row }) => {
       const status = row.original.status
+
+      if (status === "pending" || status === "running") {
+        return (
+          <Badge variant="outline" className="text-blue-500">
+            <IconLoader2 className="size-3.5 animate-spin" />
+            {status === "pending" ? "Ожидание..." : "Выполняется..."}
+          </Badge>
+        )
+      }
+
       return (
         <Badge
           variant="outline"
@@ -225,8 +236,13 @@ const columns: ColumnDef<WatchItemDisplay>[] = [
                   runCheck(row.original.id)
                 }
               }}
+              disabled={row.original.status === "pending" || row.original.status === "running"}
             >
-              <IconPlayerPlay className="size-4" />
+              {row.original.status === "pending" || row.original.status === "running" ? (
+                <IconLoader2 className="size-4 animate-spin" />
+              ) : (
+                <IconPlayerPlay className="size-4" />
+              )}
               Проверить сейчас
             </DropdownMenuItem>
             <DropdownMenuItem

@@ -155,7 +155,7 @@ export interface UpdateWatchItemPayload {
   threshold_currency?: string
   threshold_percent?: number
   check_interval_min?: number
-  status?: "active" | "paused"
+  status?: "active" | "paused" | "pending" | "running"
 }
 
 export const watchItemsAPI = {

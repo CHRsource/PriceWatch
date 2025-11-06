@@ -3,7 +3,6 @@ import { CSS } from "@dnd-kit/utilities"
 import { flexRender, type Row } from "@tanstack/react-table"
 
 import { TableCell, TableRow } from "@/components/ui/table"
-
 import { type WatchItemDisplay } from "@/lib/schemas/watch-item"
 
 export function DraggableRow({ row }: { row: Row<WatchItemDisplay> }) {
