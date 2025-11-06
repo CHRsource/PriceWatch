@@ -60,6 +60,7 @@ export class JobEventsController {
   emitJobStatusUpdate(data: {
     jobId: string;
     watchItemId?: string;
+    userId?: string;
     status: "pending" | "running" | "done" | "failed";
     result?: any;
     error?: string;
@@ -84,6 +85,7 @@ export class JobEventsController {
 
   emitPriceHistoryUpdate(data: {
     watchItemId: string;
+    userId?: string;
     price?: number;
     inStock: boolean;
     checkedAt: Date;

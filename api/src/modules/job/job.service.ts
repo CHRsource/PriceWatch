@@ -27,20 +27,42 @@ export class JobService implements OnModuleInit {
     private readonly priceHistoryRepository: Repository<PriceHistory>,
     @Inject(forwardRef(() => JobEventsController))
     private readonly eventsController: JobEventsController,
-  ) { }
+  ) {}
 
   async onModuleInit() {
+    console.log("[JobService] Setting up Redis subscription for job_events");
     // подписываемся на события от воркера
     await this.queue.subscribe(
       async ({ redisJobId, status, result: eventResult }) => {
+        console.log(
+          `[JobService] Received job event: redisJobId=${redisJobId}, status=${status}`,
+        );
         const r = await this.queue.getJobByRedisId(redisJobId);
-        if (!r) return;
+        if (!r) {
+          console.log(`[JobService] Job not found in Redis: ${redisJobId}`);
+          return;
+        }
         // Здесь предполагаем, что ты сохраняешь связь redisJobId <-> local job id
         // Если ты сохранил redis_job_id в JobRepository, ищем job по redis_job_id:
         const job = this.jobRepository
           .findAll({})
           .jobs.find((j) => (j as any).redis_job_id === redisJobId);
-        if (!job) return;
+        if (!job) {
+          console.log(
+            `[JobService] Job not found in local repository: ${redisJobId}`,
+          );
+          console.log(
+            `[JobService] Available jobs:`,
+            this.jobRepository.findAll({}).jobs.map((j) => ({
+              id: j.id,
+              redis_job_id: (j as any).redis_job_id,
+            })),
+          );
+          return;
+        }
+        console.log(
+          `[JobService] Found job: id=${job.id}, watch_item_id=${job.watch_item_id}`,
+        );
 
         if (status === "running") {
           // Обновляем статус на running и добавляем started_at
@@ -50,13 +72,20 @@ export class JobService implements OnModuleInit {
           });
           // Обновляем статус WatchItem
           if (job.watch_item_id) {
+            const watchItem = await this.watchItemRepository.findOne({
+              where: { id: job.watch_item_id },
+            });
             await this.watchItemRepository.update(job.watch_item_id, {
               status: WatchItemStatus.RUNNING,
             });
-            // Отправляем SSE событие
+            // Отправляем SSE событие с userId
+            console.log(
+              `[JobService] Emitting SSE: job running for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
+            );
             this.eventsController.emitJobStatusUpdate({
               jobId: job.id,
               watchItemId: job.watch_item_id,
+              userId: watchItem?.user_id,
               status: "running",
             });
           }
@@ -69,17 +98,20 @@ export class JobService implements OnModuleInit {
             duration_ms: resultData?.duration_ms ?? undefined,
             result: resultData
               ? {
-                price: resultData.price,
-                in_stock: resultData.in_stock,
-                duration_ms: resultData.duration_ms,
-                screenshot_size: resultData.screenshot_size,
-                error: resultData.error,
-                parsed_at: resultData.parsed_at,
-              }
+                  price: resultData.price,
+                  in_stock: resultData.in_stock,
+                  duration_ms: resultData.duration_ms,
+                  screenshot_size: resultData.screenshot_size,
+                  error: resultData.error,
+                  parsed_at: resultData.parsed_at,
+                }
               : undefined,
           });
           // Обновляем статус WatchItem обратно на active
           if (job.watch_item_id) {
+            const watchItem = await this.watchItemRepository.findOne({
+              where: { id: job.watch_item_id },
+            });
             await this.watchItemRepository.update(job.watch_item_id, {
               status: WatchItemStatus.ACTIVE,
               last_checked_at: new Date(),
@@ -88,14 +120,18 @@ export class JobService implements OnModuleInit {
             if (resultData) {
               await this.savePriceHistory(job.watch_item_id, resultData);
               // Отправляем SSE событие о новой записи в price_history
+              console.log(
+                `[JobService] Emitting SSE: price history update for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
+              );
               this.eventsController.emitPriceHistoryUpdate({
                 watchItemId: job.watch_item_id,
+                userId: watchItem?.user_id,
                 price: resultData.price
                   ? parseFloat(
-                    resultData.price
-                      .match(/[\d\s]+/)?.[0]
-                      ?.replace(/\s/g, "") || "0",
-                  )
+                      resultData.price
+                        .match(/[\d\s]+/)?.[0]
+                        ?.replace(/\s/g, "") || "0",
+                    )
                   : undefined,
                 inStock: resultData.in_stock ?? false,
                 checkedAt: resultData.parsed_at
@@ -104,9 +140,13 @@ export class JobService implements OnModuleInit {
               });
             }
             // Отправляем SSE событие о завершении job
+            console.log(
+              `[JobService] Emitting SSE: job done for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
+            );
             this.eventsController.emitJobStatusUpdate({
               jobId: job.id,
               watchItemId: job.watch_item_id,
+              userId: watchItem?.user_id,
               status: "done",
               result: resultData,
             });
@@ -119,24 +159,31 @@ export class JobService implements OnModuleInit {
             errorMessage: r.error ?? resultData?.error ?? "unknown error",
             result: resultData
               ? {
-                price: resultData.price,
-                in_stock: resultData.in_stock,
-                duration_ms: resultData.duration_ms,
-                error: resultData.error,
-                parsed_at: resultData.parsed_at,
-              }
+                  price: resultData.price,
+                  in_stock: resultData.in_stock,
+                  duration_ms: resultData.duration_ms,
+                  error: resultData.error,
+                  parsed_at: resultData.parsed_at,
+                }
               : undefined,
           });
           // Обновляем статус WatchItem обратно на active даже при ошибке
           if (job.watch_item_id) {
+            const watchItem = await this.watchItemRepository.findOne({
+              where: { id: job.watch_item_id },
+            });
             await this.watchItemRepository.update(job.watch_item_id, {
               status: WatchItemStatus.ACTIVE,
               last_checked_at: new Date(),
             });
             // Отправляем SSE событие об ошибке
+            console.log(
+              `[JobService] Emitting SSE: job failed for watchItem=${job.watch_item_id}, userId=${watchItem?.user_id}`,
+            );
             this.eventsController.emitJobStatusUpdate({
               jobId: job.id,
               watchItemId: job.watch_item_id,
+              userId: watchItem?.user_id,
               status: "failed",
               error: r.error ?? resultData?.error ?? "unknown error",
             });
