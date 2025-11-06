@@ -22,6 +22,7 @@ import {
   PaginatedResponseDto,
 } from "../../common/dto/pagination.dto";
 import { QueryFailedError } from "typeorm";
+import { JobService } from "../job/job.service";
 
 @Injectable()
 export class WatchItemService {
@@ -32,6 +33,7 @@ export class WatchItemService {
     private readonly priceHistoryRepository: Repository<PriceHistory>,
     @InjectRepository(Snapshot)
     private readonly snapshotRepository: Repository<Snapshot>,
+    private readonly jobService: JobService,
   ) {}
 
   async create(userId: string, dto: CreateWatchItemDto): Promise<WatchItem> {
@@ -138,9 +140,35 @@ export class WatchItemService {
     await this.watchItemRepository.remove(item);
   }
 
-  async manualCheck(userId: string, id: string): Promise<{ queued: boolean }> {
-    await this.findOne(userId, id);
-    return { queued: true };
+  async manualCheck(
+    userId: string,
+    id: string,
+  ): Promise<{ queued: boolean; jobId: string; redisJobId: string }> {
+    const item = await this.findOne(userId, id);
+
+    const { jobId, queuedAs } = await this.jobService.createScanJob(
+      item.url,
+      item.id,
+      userId,
+    );
+
+    // Устанавливаем статус pending при создании задачи
+    await this.watchItemRepository.update(item.id, {
+      status: "pending" as any,
+      last_checked_at: new Date(),
+    });
+
+    return { queued: true, jobId, redisJobId: queuedAs };
+  }
+
+  // Метод для обновления статуса WatchItem (используется в JobService)
+  async updateStatus(
+    watchItemId: string,
+    status: "pending" | "running" | "active" | "paused",
+  ): Promise<void> {
+    await this.watchItemRepository.update(watchItemId, {
+      status: status as any,
+    });
   }
 
   async getHistory(

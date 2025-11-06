@@ -30,6 +30,9 @@ export class PriceHistory {
   @Column({ type: "varchar", length: 500, nullable: true })
   snapshot_path?: string;
 
+  @Column({ type: "text", nullable: true })
+  error_message?: string;
+
   @CreateDateColumn()
   checked_at: Date;
 

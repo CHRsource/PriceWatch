@@ -1,43 +1,149 @@
-import { Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
+import {
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+  Inject,
+  forwardRef,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
 import { JobRepository } from "./repositories";
 import { Job } from "./entities";
 import { FindJobsDto } from "./dto";
 import { JobQueueService } from "./job-queue.service";
+import { JobEventsController } from "./job-events.controller";
+import { WatchItem } from "../watch-item/entities/watch-item.entity";
+import { PriceHistory } from "../watch-item/entities/price-history.entity";
+import { WatchItemStatus } from "../../common/enums";
 
 @Injectable()
 export class JobService implements OnModuleInit {
   constructor(
     private readonly jobRepository: JobRepository,
     private readonly queue: JobQueueService,
-  ) {}
+    @InjectRepository(WatchItem)
+    private readonly watchItemRepository: Repository<WatchItem>,
+    @InjectRepository(PriceHistory)
+    private readonly priceHistoryRepository: Repository<PriceHistory>,
+    @Inject(forwardRef(() => JobEventsController))
+    private readonly eventsController: JobEventsController,
+  ) { }
 
   async onModuleInit() {
     // подписываемся на события от воркера
-    await this.queue.subscribe(async ({ redisJobId, status }) => {
-      const r = await this.queue.getJobByRedisId(redisJobId);
-      if (!r) return;
-      // Здесь предполагаем, что ты сохраняешь связь redisJobId <-> local job id
-      // Если ты сохранил redis_job_id в JobRepository, ищем job по redis_job_id:
-      const job = this.jobRepository
-        .findAll({})
-        .jobs.find((j) => (j as any).redis_job_id === redisJobId);
-      if (!job) return;
-      if (status === "done") {
-        this.jobRepository.update(job.id, {
-          status: "done",
-          attempt: (job.attempt || 0) + 1,
-          duration_ms: r.result?.duration_ms ?? undefined,
-          // при необходимости сохранить full result:
-          // result: r.result
-        });
-      } else if (status === "failed") {
-        this.jobRepository.update(job.id, {
-          status: "failed",
-          attempt: (job.attempt || 0) + 1,
-          errorMessage: r.error ?? "unknown error",
-        });
-      }
-    });
+    await this.queue.subscribe(
+      async ({ redisJobId, status, result: eventResult }) => {
+        const r = await this.queue.getJobByRedisId(redisJobId);
+        if (!r) return;
+        // Здесь предполагаем, что ты сохраняешь связь redisJobId <-> local job id
+        // Если ты сохранил redis_job_id в JobRepository, ищем job по redis_job_id:
+        const job = this.jobRepository
+          .findAll({})
+          .jobs.find((j) => (j as any).redis_job_id === redisJobId);
+        if (!job) return;
+
+        if (status === "running") {
+          // Обновляем статус на running и добавляем started_at
+          this.jobRepository.update(job.id, {
+            status: "running",
+            started_at: r.started_at || new Date().toISOString(),
+          });
+          // Обновляем статус WatchItem
+          if (job.watch_item_id) {
+            await this.watchItemRepository.update(job.watch_item_id, {
+              status: WatchItemStatus.RUNNING,
+            });
+            // Отправляем SSE событие
+            this.eventsController.emitJobStatusUpdate({
+              jobId: job.id,
+              watchItemId: job.watch_item_id,
+              status: "running",
+            });
+          }
+        } else if (status === "done") {
+          // Сохраняем полный результат парсинга
+          const resultData = eventResult || r.result;
+          this.jobRepository.update(job.id, {
+            status: "done",
+            attempt: (job.attempt || 0) + 1,
+            duration_ms: resultData?.duration_ms ?? undefined,
+            result: resultData
+              ? {
+                price: resultData.price,
+                in_stock: resultData.in_stock,
+                duration_ms: resultData.duration_ms,
+                screenshot_size: resultData.screenshot_size,
+                error: resultData.error,
+                parsed_at: resultData.parsed_at,
+              }
+              : undefined,
+          });
+          // Обновляем статус WatchItem обратно на active
+          if (job.watch_item_id) {
+            await this.watchItemRepository.update(job.watch_item_id, {
+              status: WatchItemStatus.ACTIVE,
+              last_checked_at: new Date(),
+            });
+            // Сохраняем результат в price_history
+            if (resultData) {
+              await this.savePriceHistory(job.watch_item_id, resultData);
+              // Отправляем SSE событие о новой записи в price_history
+              this.eventsController.emitPriceHistoryUpdate({
+                watchItemId: job.watch_item_id,
+                price: resultData.price
+                  ? parseFloat(
+                    resultData.price
+                      .match(/[\d\s]+/)?.[0]
+                      ?.replace(/\s/g, "") || "0",
+                  )
+                  : undefined,
+                inStock: resultData.in_stock ?? false,
+                checkedAt: resultData.parsed_at
+                  ? new Date(resultData.parsed_at)
+                  : new Date(),
+              });
+            }
+            // Отправляем SSE событие о завершении job
+            this.eventsController.emitJobStatusUpdate({
+              jobId: job.id,
+              watchItemId: job.watch_item_id,
+              status: "done",
+              result: resultData,
+            });
+          }
+        } else if (status === "failed") {
+          const resultData = eventResult || r.result;
+          this.jobRepository.update(job.id, {
+            status: "failed",
+            attempt: (job.attempt || 0) + 1,
+            errorMessage: r.error ?? resultData?.error ?? "unknown error",
+            result: resultData
+              ? {
+                price: resultData.price,
+                in_stock: resultData.in_stock,
+                duration_ms: resultData.duration_ms,
+                error: resultData.error,
+                parsed_at: resultData.parsed_at,
+              }
+              : undefined,
+          });
+          // Обновляем статус WatchItem обратно на active даже при ошибке
+          if (job.watch_item_id) {
+            await this.watchItemRepository.update(job.watch_item_id, {
+              status: WatchItemStatus.ACTIVE,
+              last_checked_at: new Date(),
+            });
+            // Отправляем SSE событие об ошибке
+            this.eventsController.emitJobStatusUpdate({
+              jobId: job.id,
+              watchItemId: job.watch_item_id,
+              status: "failed",
+              error: r.error ?? resultData?.error ?? "unknown error",
+            });
+          }
+        }
+      },
+    );
   }
 
   async createScanJob(url: string, watch_item_id?: string, userId?: string) {
@@ -104,5 +210,36 @@ export class JobService implements OnModuleInit {
       });
     });
     return { retried: jobs.length };
+  }
+
+  // Приватный метод для сохранения результатов в price_history
+  private async savePriceHistory(
+    watchItemId: string,
+    resultData: any,
+  ): Promise<void> {
+    try {
+      // Извлекаем числовое значение цены из строки (например, "1234 ₽" -> 1234)
+      let priceValue: number | null = null;
+      if (resultData.price) {
+        const match = resultData.price.match(/[\d\s]+/);
+        if (match) {
+          priceValue = parseFloat(match[0].replace(/\s/g, ""));
+        }
+      }
+
+      const priceHistory = this.priceHistoryRepository.create({
+        watch_item_id: watchItemId,
+        price: priceValue ?? undefined,
+        currency: "RUB", // TODO: определять валюту из результата парсинга
+        in_stock: resultData.in_stock ?? false,
+        error_message: resultData.error ?? undefined,
+        checked_at: resultData.parsed_at
+          ? new Date(resultData.parsed_at)
+          : new Date(),
+      });
+      await this.priceHistoryRepository.save(priceHistory);
+    } catch (error) {
+      console.error("Failed to save price history:", error);
+    }
   }
 }

@@ -5,9 +5,13 @@ import { PriceHistory } from "./entities/price-history.entity";
 import { Snapshot } from "./entities/snapshot.entity";
 import { WatchItemService } from "./watch-item.service";
 import { WatchItemController } from "./watch-item.controller";
+import { JobModule } from "../job/job.module";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([WatchItem, PriceHistory, Snapshot])],
+  imports: [
+    TypeOrmModule.forFeature([WatchItem, PriceHistory, Snapshot]),
+    JobModule,
+  ],
   controllers: [WatchItemController],
   providers: [WatchItemService],
   exports: [WatchItemService],
