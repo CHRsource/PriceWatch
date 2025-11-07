@@ -13,7 +13,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "15432:5432"
     volumes:
       - postgres_local_data:/var/lib/postgresql/data
     networks:
@@ -31,7 +31,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
-      - "6379:6379"
+      - "16379:6379"
     volumes:
       - redis_local_data:/data
     networks:
@@ -77,6 +77,22 @@ services:
       - redis
     profiles:
       - tools
+
+  # Telegram bot worker (optional for local usage)
+  tg_bot:
+    build:
+      context: ./tg_bot
+      dockerfile: Dockerfile
+    container_name: pricewatch-tg-bot-local
+    restart: unless-stopped
+    env_file:
+      - ./tg_bot/.env
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://host.docker.internal:3000/api/v1}
+    networks:
+      - pricewatch-local
+    depends_on:
+      - redis
 
   # MinIO (S3-совместимое хранилище для разработки)
   minio:
