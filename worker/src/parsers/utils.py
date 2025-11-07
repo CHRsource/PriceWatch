@@ -61,16 +61,16 @@ def extract_first_price(text: str) -> str:
 def extract_price_value(price_text: str) -> Optional[int]:
     """
     Extract numeric price value from text
-    
+
     Args:
         price_text: Text containing price (e.g., "1 234 ₽")
-        
+
     Returns:
         Integer price value or None if not found
     """
     if not price_text:
         return None
-    
+
     cleaned = re.sub(r"[^\d]", "", price_text)
     if cleaned:
         try:

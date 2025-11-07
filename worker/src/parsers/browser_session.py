@@ -1,13 +1,14 @@
 """Generic browser session management"""
 
-from seleniumbase import SB
-from selenium.common.exceptions import SessionNotCreatedException, WebDriverException
 import glob
+import logging
 import os
-import time
 import random
 import shutil
-import logging
+import time
+
+from selenium.common.exceptions import SessionNotCreatedException, WebDriverException
+from seleniumbase import SB
 
 DEFAULT_PROFILE_DIR = os.path.abspath(
     os.getenv("BROWSER_PROFILE_DIR", "/tmp/browser_profiles/profile_1")
@@ -39,8 +40,7 @@ class BrowserSession:
             uc: Whether to use undetected-chromedriver mode
             use_cdp: Whether to use CDP Mode for stealth browsing
         """
-        self.data_dir = os.path.abspath(
-            data_dir) if data_dir else DEFAULT_PROFILE_DIR
+        self.data_dir = os.path.abspath(data_dir) if data_dir else DEFAULT_PROFILE_DIR
         self.uc_toggle = uc if uc is not None else UC_TOGGLE
         self.use_cdp = use_cdp if use_cdp is not None else USE_CDP_MODE
         self.sb = None
@@ -103,8 +103,7 @@ class BrowserSession:
                     raise
                 _sleep(2, 4)
 
-        raise RuntimeError(
-            "Failed to start browser session after multiple attempts")
+        raise RuntimeError("Failed to start browser session after multiple attempts")
 
     def close(self, force=False):
         """
@@ -123,7 +122,7 @@ class BrowserSession:
                 logger.info("Closing browser session (CDP mode)...")
                 try:
                     # Try to quit browser directly
-                    if hasattr(self.sb, 'driver') and self.sb.driver:
+                    if hasattr(self.sb, "driver") and self.sb.driver:
                         self.sb.driver.quit()
                 except Exception as e:
                     if not force:
@@ -168,16 +167,14 @@ class BrowserSession:
             url: Target URL to navigate to
         """
         if self.sb is None:
-            raise RuntimeError(
-                "Browser session not started. Call start() first.")
+            raise RuntimeError("Browser session not started. Call start() first.")
 
         if self.use_cdp and self.uc_toggle:
             # Use CDP Mode for stealth navigation
             logger.info(f"[CDP Mode] Activating CDP and navigating to: {url}")
             self.sb.activate_cdp_mode(url)
             self._cdp_active = True
-            logger.info(
-                "[CDP Mode] CDP Mode activated, WebDriver disconnected")
+            logger.info("[CDP Mode] CDP Mode activated, WebDriver disconnected")
         elif self.uc_toggle:
             self.sb.uc_open_with_reconnect(url, 2)
         else:
@@ -241,8 +238,7 @@ class BrowserSession:
         try:
             os.makedirs(self.data_dir, exist_ok=True)
         except Exception as exc:
-            logger.error(
-                f"Unable to create profile directory {self.data_dir}: {exc}")
+            logger.error(f"Unable to create profile directory {self.data_dir}: {exc}")
             raise
 
     def _reset_context(self):
@@ -250,8 +246,7 @@ class BrowserSession:
             try:
                 self._sb_context.__exit__(None, None, None)
             except Exception as exc:
-                logger.debug(
-                    f"Error while resetting SeleniumBase context: {exc}")
+                logger.debug(f"Error while resetting SeleniumBase context: {exc}")
         self._sb_context = None
         self.sb = None
 

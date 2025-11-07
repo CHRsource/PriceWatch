@@ -4,11 +4,11 @@ import logging
 import os
 import tempfile
 import time
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
 from .utils import (
-    clean_price_text,
     clean_generic_text,
+    clean_price_text,
     extract_first_price,
     extract_price_value,
 )
@@ -55,7 +55,7 @@ def parse_ozon(sb, url: str, timeout: int = 60) -> Dict[str, Any]:
     }
 
     # Check if CDP Mode is active (WebDriver disconnected)
-    is_cdp_mode = not sb.is_connected() if hasattr(sb, 'is_connected') else False
+    is_cdp_mode = not sb.is_connected() if hasattr(sb, "is_connected") else False
 
     try:
         logger.info(f"[Ozon] Parsing page: {url}")
@@ -121,7 +121,7 @@ def parse_ozon(sb, url: str, timeout: int = 60) -> Dict[str, Any]:
             sb.save_screenshot(tmp_path)
 
             # Read the screenshot bytes
-            with open(tmp_path, 'rb') as f:
+            with open(tmp_path, "rb") as f:
                 screenshot = f.read()
 
             # Clean up temp file
@@ -159,7 +159,8 @@ def _extract_product_name_sb(sb, is_cdp_mode: bool) -> Optional[str]:
                     cleaned = clean_generic_text(text)
                     if cleaned:
                         logger.debug(
-                            f"[Ozon] Found product name with selector {selector}")
+                            f"[Ozon] Found product name with selector {selector}"
+                        )
                         return cleaned
         except Exception as e:
             logger.debug(f"[Ozon] Selector {selector} failed: {e}")
@@ -180,7 +181,8 @@ def _extract_product_name_sb(sb, is_cdp_mode: bool) -> Optional[str]:
                     cleaned = clean_generic_text(content)
                     if cleaned:
                         logger.debug(
-                            f"[Ozon] Found product name in meta tag {selector}")
+                            f"[Ozon] Found product name in meta tag {selector}"
+                        )
                         return cleaned
         except Exception as e:
             logger.debug(f"[Ozon] Meta selector {selector} failed: {e}")
@@ -225,7 +227,8 @@ def _extract_price_sb(sb, is_cdp_mode: bool) -> str:
                     price = extract_first_price(cleaned)
                     if price:
                         logger.debug(
-                            f"[Ozon] Found price with selector {selector}: {price}")
+                            f"[Ozon] Found price with selector {selector}: {price}"
+                        )
                         return price
         except Exception as e:
             logger.debug(f"[Ozon] Price selector {selector} failed: {e}")
