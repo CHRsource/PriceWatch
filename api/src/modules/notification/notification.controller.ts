@@ -19,6 +19,7 @@ import {
 import { NotificationService } from "./notification.service";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { ApiTokenGuard } from "../../common/guards/api-token.guard";
+import { Public } from "../../common/decorators";
 import {
   NotificationPreferencesDto,
   UpdatePreferencesDto,
@@ -161,6 +162,35 @@ export class NotificationController {
     return this.notificationService.sendTest(req.user.userId);
   }
 
+  @Post("telegram/test")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Отправить тестовое уведомление в Telegram" })
+  @ApiResponse({
+    status: 200,
+    description: "Тестовое уведомление отправлено в Telegram",
+    schema: {
+      type: "object",
+      properties: {
+        message: {
+          type: "string",
+          example: "Test notification sent to Telegram successfully",
+        },
+        channel: { type: "string", example: "telegram" },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Telegram не привязан или не верифицирован",
+  })
+  @ApiResponse({
+    status: 404,
+    description: "Настройки уведомлений не найдены",
+  })
+  async sendTestTelegram(@Request() req: any) {
+    return this.notificationService.sendTestTelegram(req.user.userId);
+  }
+
   @Post("email/verify")
   @HttpCode(204)
   @ApiOperation({ summary: "Отправить код подтверждения email" })
@@ -204,6 +234,7 @@ export class NotificationController {
     );
   }
 
+  @Public()
   @Post("telegram/link")
   @UseGuards(ApiTokenGuard)
   @HttpCode(200)

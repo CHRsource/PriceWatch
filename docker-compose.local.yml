@@ -2,6 +2,8 @@
 # Запускает только инфраструктуру (БД, Redis и т.д.)
 # Backend и Frontend запускаются локально на хосте
 
+name: pricewatch-local
+
 services:
   # PostgreSQL Database
   postgres:
@@ -13,7 +15,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "15432:5432"
+      - "5432:5432"
     volumes:
       - postgres_local_data:/var/lib/postgresql/data
     networks:
@@ -31,7 +33,7 @@ services:
     restart: unless-stopped
     command: redis-server --appendonly yes
     ports:
-      - "16379:6379"
+      - "6379:6379"
     volumes:
       - redis_local_data:/data
     networks:

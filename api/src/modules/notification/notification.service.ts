@@ -16,6 +16,7 @@ import { UpdatePreferencesDto } from "./dto";
 import { EmailService } from "./services/email.service";
 import { TelegramService } from "./services/telegram.service";
 import { User } from "../user/entities/user.entity";
+import { customAlphabet } from "nanoid";
 
 @Injectable()
 export class NotificationService {
@@ -249,6 +250,50 @@ export class NotificationService {
     };
   }
 
+  async sendTestTelegram(userId: string) {
+    const preferences = await this.preferencesRepository.findOne({
+      where: { user_id: userId },
+    });
+
+    if (!preferences) {
+      throw new NotFoundException("Notification preferences not found");
+    }
+
+    if (!preferences.telegram_chat_id) {
+      throw new BadRequestException(
+        "Telegram is not linked to your account. Please link Telegram first.",
+      );
+    }
+
+    if (!preferences.telegram_verified) {
+      throw new BadRequestException("Telegram is not verified");
+    }
+
+    try {
+      await this.telegramService.sendTestNotification(
+        preferences.telegram_chat_id,
+      );
+
+      this.logger.log(
+        `Test Telegram notification sent to user ${userId}, chat_id: ${preferences.telegram_chat_id}`,
+      );
+
+      return {
+        message: "Test notification sent to Telegram successfully",
+        channel: NotificationChannel.TELEGRAM,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to send test Telegram notification to user ${userId}:`,
+        error,
+      );
+
+      throw new BadRequestException(
+        `Failed to send test notification: ${error.message}`,
+      );
+    }
+  }
+
   async verifyEmail(userId: string, _email: string) {
     const user = await this.userRepository.findOne({
       where: { id: userId },
@@ -334,7 +379,6 @@ export class NotificationService {
   }
 
   async generateTelegramLinkRequest(userId: string) {
-    const { customAlphabet } = await import("nanoid");
     const nanoid = customAlphabet(
       "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
       32,

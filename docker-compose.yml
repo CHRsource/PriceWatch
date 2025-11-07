@@ -48,6 +48,8 @@ services:
       dockerfile: Dockerfile
     container_name: pricewatch-api
     restart: unless-stopped
+    ports:
+      - "3000:3000"
     expose:
       - "3000"
     env_file:
@@ -56,6 +58,7 @@ services:
       NODE_ENV: development
       DB_HOST: postgres
       REDIS_HOST: redis
+      REDIS_URL: redis://redis:6379
       # ВАЖНО: Для cookie-based auth укажите конкретный origin фронтенда
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
     depends_on:
@@ -121,9 +124,12 @@ services:
       dockerfile: Dockerfile
     container_name: pricewatch-worker
     restart: unless-stopped
+    shm_size: 2gb
     environment:
       REDIS_URL: redis://redis:6379
       LOG_LEVEL: INFO
+      BROWSER_PROFILE_DIR: /tmp/browser_profiles/profile_1
+      DISPLAY: :99
     depends_on:
       postgres:
         condition: service_healthy
