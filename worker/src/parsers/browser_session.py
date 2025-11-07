@@ -67,7 +67,7 @@ class BrowserSession:
                     user_data_dir=self.data_dir,
                     locale="ru",  # Russian locale for Russian sites
                     # test=False by default (no test mode)
-                    # headless=False by default (show browser)
+                    headless=True,  # by default (show browser)
                     ad_block=True,  # Block ads for faster loading
                 )
 

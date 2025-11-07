@@ -125,7 +125,7 @@ def parse_wildberries(sb, url: str, timeout: int = 60) -> Dict[str, Any]:
             os.unlink(tmp_path)
 
             result["screenshot"] = screenshot
-            logger.info(f"[WB] Screenshot captured: {len(screenshot)} bytes")
+            # logger.info(f"[WB] Screenshot captured: {len(screenshot)} bytes")
         except Exception as e:
             logger.error(f"[WB] Failed to capture screenshot: {e}")
 
