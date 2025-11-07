@@ -20,9 +20,30 @@ class APIClient:
             raise RuntimeError("API_BASE_URL is not configured")
 
         payload = {
-            "code": code,
-            "chat_id": chat_id,
+            "token": code,
+            "chatId": str(chat_id),
             "username": username,
+        }
+        headers: Dict[str, str] = {}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+
+        response = await self._client.post(
+            f"{self.base_url}/notifications/telegram/link",
+            json=payload,
+            headers=headers,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def unlink_telegram(self, chat_id: int) -> Dict[str, Any]:
+        if not self.base_url:
+            raise RuntimeError("API_BASE_URL is not configured")
+
+        payload = {
+            "token": "",
+            "chatId": str(chat_id),
+            "unlink": True,
         }
         headers: Dict[str, str] = {}
         if self.token:

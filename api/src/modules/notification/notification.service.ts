@@ -332,4 +332,112 @@ export class NotificationService {
       message: "Email verified successfully",
     };
   }
+
+  async generateTelegramLinkRequest(userId: string) {
+    const { customAlphabet } = await import("nanoid");
+    const nanoid = customAlphabet(
+      "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      32,
+    );
+
+    let preferences = await this.preferencesRepository.findOne({
+      where: { user_id: userId },
+    });
+
+    if (!preferences) {
+      preferences = this.preferencesRepository.create({
+        user_id: userId,
+        channels: { email: true, telegram: false },
+        anti_jitter: { min_change_percent: 3, min_interval_hours: 6 },
+      });
+    }
+
+    const token = nanoid();
+    preferences.telegram_link_token = token;
+
+    await this.preferencesRepository.save(preferences);
+
+    const botInfo = await this.telegramService.getBotInfo();
+    const botUsername = botInfo?.username || "pricewatch_bot";
+    const deepLink = `https://t.me/${botUsername}?start=${token}`;
+
+    this.logger.log(`Telegram link request generated for user ${userId}`);
+
+    return { deepLink };
+  }
+
+  async linkTelegram(
+    token: string,
+    chatId: string,
+    username?: string,
+    unlink?: boolean,
+  ) {
+    if (unlink) {
+      // Unlink by chat ID
+      const preferences = await this.preferencesRepository.findOne({
+        where: { telegram_chat_id: chatId },
+      });
+
+      if (!preferences) {
+        throw new NotFoundException("Telegram account not linked");
+      }
+
+      preferences.telegram_chat_id = undefined;
+      preferences.telegram_link_token = undefined;
+      preferences.telegram_verified = false;
+      preferences.channels = {
+        ...preferences.channels,
+        telegram: false,
+      };
+
+      await this.preferencesRepository.save(preferences);
+
+      this.logger.log(`Telegram unlinked for chat ${chatId}`);
+
+      return {
+        success: true,
+        message: "Telegram отключен",
+      };
+    }
+
+    // Link by token
+    const preferences = await this.preferencesRepository.findOne({
+      where: { telegram_link_token: token },
+    });
+
+    if (!preferences) {
+      throw new NotFoundException("Токен не найден или истек");
+    }
+
+    // Check if chat_id is already linked to another account
+    const existingLink = await this.preferencesRepository.findOne({
+      where: { telegram_chat_id: chatId },
+    });
+
+    if (existingLink && existingLink.user_id !== preferences.user_id) {
+      throw new BadRequestException(
+        "Этот Telegram-аккаунт уже привязан к другому пользователю",
+      );
+    }
+
+    preferences.telegram_chat_id = chatId;
+    preferences.telegram_link_token = undefined;
+    preferences.telegram_verified = true;
+    preferences.channels = {
+      ...preferences.channels,
+      telegram: true,
+    };
+
+    await this.preferencesRepository.save(preferences);
+
+    this.logger.log(
+      `Telegram linked for user ${preferences.user_id}, chat ${chatId}${username ? `, username: ${username}` : ""}`,
+    );
+
+    return {
+      success: true,
+      message:
+        "✅ Telegram успешно привязан! Теперь вы будете получать уведомления о снижении цен.",
+    };
+  }
 }

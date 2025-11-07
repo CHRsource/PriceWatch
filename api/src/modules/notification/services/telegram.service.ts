@@ -27,18 +27,40 @@ export class TelegramService {
       return;
     }
 
-    try {
-      await axios.post(`${this.apiUrl}/sendMessage`, {
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-      });
+    const maxRetries = 1;
+    let lastError: Error | null = null;
 
-      this.logger.log(`Telegram message sent to chat ${chatId}`);
-    } catch (error) {
-      this.logger.error(`Failed to send Telegram message to ${chatId}:`, error);
-      throw error;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        await axios.post(
+          `${this.apiUrl}/sendMessage`,
+          {
+            chat_id: chatId,
+            text,
+            parse_mode: "HTML",
+          },
+          {
+            timeout: 5000,
+          },
+        );
+
+        this.logger.log(`Telegram message sent to chat ${chatId}`);
+        return;
+      } catch (error) {
+        lastError = error as Error;
+        if (attempt < maxRetries) {
+          this.logger.warn(
+            `Telegram message attempt ${attempt + 1} failed, retrying...`,
+          );
+        }
+      }
     }
+
+    this.logger.error(
+      `Failed to send Telegram message to ${chatId} after ${maxRetries + 1} attempts:`,
+      lastError,
+    );
+    throw lastError;
   }
 
   async sendPriceAlert(

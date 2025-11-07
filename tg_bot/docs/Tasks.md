@@ -2,25 +2,25 @@
 
 ## 1. Infrastructure & Configuration
 
-- [ ] Обновить `docker-compose.local.yml`/`docker-compose.yml`, добавить сервис `tg_bot`, сетевые настройки, переменные окружения.
-- [ ] Обновить `tg_bot/.env.example` с параметрами: `TELEGRAM_BOT_TOKEN`, `API_BASE_URL`, `API_TOKEN`.
+- [x] Обновить `docker-compose.local.yml`/`docker-compose.yml`, добавить сервис `tg_bot`, сетевые настройки, переменные окружения.
+- [x] Обновить `tg_bot/.env.example` с параметрами: `TELEGRAM_BOT_TOKEN`, `API_BASE_URL`, `API_TOKEN`.
 
 ## 2. Backend (NestJS API)
 
-- [ ] Добавить в `NotificationPreferences` поля: `telegram_chat_id` (unique), `telegram_link_token` (nullable).
-- [ ] Реализовать эндпоинты:
+- [x] Добавить в `NotificationPreferences` поля: `telegram_chat_id` (unique), `telegram_link_token` (nullable).
+- [x] Реализовать эндпоинты:
   - `POST /notification/telegram/link-request` - генерирует `nanoid(32)` токен
   - `POST /notification/telegram/link` - привязка/отвязка по токену
-- [ ] Добавить `TelegramService` retry (1 попытка, timeout 5 сек).
+- [x] Добавить `TelegramService` retry (1 попытка, timeout 5 сек).
 - [ ] Включить вызовы `sendPriceAlert` в логике уведомлений о снижении цены.
 
 ## 3. tg_bot (aiogram)
 
-- [ ] Настроить long polling запуск (`dp.start_polling`).
-- [ ] Реализовать обработчик `/start <token>`, парсинг аргумента, вызов API `link`.
-- [ ] Добавить команду `/stop` с вызовом API `link` (unlink=true).
-- [ ] Реализовать API-клиент с авторизацией `API_TOKEN`, простой retry и обработкой ошибок.
-- [ ] Локализовать сообщения на русском (успех/ошибка).
+- [x] Настроить long polling запуск (`dp.start_polling`).
+- [x] Реализовать обработчик `/start <token>`, парсинг аргумента, вызов API `link`.
+- [x] Добавить команду `/stop` с вызовом API `link` (unlink=true).
+- [x] Реализовать API-клиент с авторизацией `API_TOKEN`, простой retry и обработкой ошибок.
+- [x] Локализовать сообщения на русском (успех/ошибка).
 
 ## 4. Web UI
 

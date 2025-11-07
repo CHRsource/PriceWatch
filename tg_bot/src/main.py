@@ -75,7 +75,8 @@ async def cmd_help(message: Message) -> None:
     await message.answer(
         "Доступные команды:\n"
         "/start — приветствие\n"
-        "/link <код> — привязать Telegram к аккаунту PriceWatch"
+        "/link <код> — привязать Telegram к аккаунту PriceWatch\n"
+        "/stop — отключить уведомления и отвязать аккаунт"
     )
 
 
@@ -95,6 +96,33 @@ async def cmd_link(message: Message, command: CommandObject) -> None:
         return
 
     await _link_account(message, command.args)
+
+
+@router.message(Command("stop"))
+async def cmd_stop(message: Message) -> None:
+    api_client = _get_api_client(message)
+    if api_client is None:
+        await message.answer(
+            "API не настроен. Обратитесь к администратору (API_BASE_URL отсутствует)."
+        )
+        return
+
+    try:
+        response = await api_client.unlink_telegram(chat_id=message.chat.id)
+    except Exception as exc:  # noqa: BLE001
+        logging.exception("Failed to unlink telegram", exc_info=exc)
+        await message.answer(
+            "Не удалось отключить уведомления. Попробуйте позже или обратитесь в поддержку."
+        )
+        return
+
+    message_text = (
+        response.get("message")
+        or response.get("detail")
+        or "❌ Telegram-уведомления отключены."
+    )
+
+    await message.answer(message_text)
 
 
 def setup_dispatcher(settings: Settings, api_client: APIClient | None) -> Dispatcher:

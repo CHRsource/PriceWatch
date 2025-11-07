@@ -18,11 +18,15 @@ import {
 } from "@nestjs/swagger";
 import { NotificationService } from "./notification.service";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { ApiTokenGuard } from "../../common/guards/api-token.guard";
 import {
   NotificationPreferencesDto,
   UpdatePreferencesDto,
   VerifyEmailDto,
   ConfirmEmailDto,
+  TelegramLinkDto,
+  TelegramLinkRequestResponseDto,
+  TelegramLinkResponseDto,
 } from "./dto";
 import { NotificationChannel, NotificationStatus } from "./entities";
 
@@ -184,6 +188,46 @@ export class NotificationController {
       req.user.userId,
       dto.email,
       dto.code,
+    );
+  }
+
+  @Post("telegram/link-request")
+  @ApiOperation({ summary: "Сгенерировать deep link для подключения Telegram" })
+  @ApiResponse({
+    status: 200,
+    description: "Deep link создан",
+    type: TelegramLinkRequestResponseDto,
+  })
+  async telegramLinkRequest(@Request() req: any) {
+    return this.notificationService.generateTelegramLinkRequest(
+      req.user.userId,
+    );
+  }
+
+  @Post("telegram/link")
+  @UseGuards(ApiTokenGuard)
+  @HttpCode(200)
+  @ApiOperation({ summary: "Привязать или отвязать Telegram аккаунт" })
+  @ApiBearerAuth("API-Token")
+  @ApiResponse({
+    status: 200,
+    description: "Telegram привязан/отвязан",
+    type: TelegramLinkResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: "Токен не найден",
+  })
+  @ApiResponse({
+    status: 409,
+    description: "Чат уже привязан к другому пользователю",
+  })
+  async telegramLink(@Body() dto: TelegramLinkDto) {
+    return this.notificationService.linkTelegram(
+      dto.token,
+      dto.chatId,
+      dto.username,
+      dto.unlink,
     );
   }
 }

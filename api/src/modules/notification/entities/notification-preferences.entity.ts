@@ -48,6 +48,9 @@ export class NotificationPreferences {
   @Column({ nullable: true })
   telegram_chat_id?: string;
 
+  @Column({ nullable: true })
+  telegram_link_token?: string;
+
   @Column({ default: false })
   telegram_verified: boolean;
 

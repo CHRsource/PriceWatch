@@ -64,6 +64,7 @@ out/
 *.sublime-workspace
 *.sublime-project
 .kiro/
+.windsurf/
 
 # OS
 Thumbs.db
