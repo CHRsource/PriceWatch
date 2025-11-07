@@ -60,15 +60,25 @@ class BrowserSession:
             try:
                 self._cleanup_chrome_artifacts()
 
+                # Chrome options for Docker environment with Xvfb
+                chrome_options = [
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-setuid-sandbox",
+                    "--disable-extensions",
+                    "--disable-blink-features=AutomationControlled",
+                    "--window-size=1920,1080",
+                ]
+                
                 self._sb_context = SB(
                     uc=self.uc_toggle,
                     pls="eager",
                     sjw=True,
                     user_data_dir=self.data_dir,
                     locale="ru",  # Russian locale for Russian sites
-                    # test=False by default (no test mode)
-                    headless=True,  # by default (show browser)
+                    headless=False,  # Use Xvfb instead of headless
                     ad_block=True,  # Block ads for faster loading
+                    chromium_arg=",".join(chrome_options),
                 )
 
                 self.sb = self._sb_context.__enter__()

@@ -3,23 +3,40 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any, Awaitable, Callable
 
-from aiogram import Bot, Dispatcher, Router
+from aiogram import BaseMiddleware, Bot, Dispatcher, Router
+from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.types import Message
+from aiogram.types import Message, TelegramObject
 
-from config import Settings, load_settings
-from api_client import APIClient
+from .config import Settings, load_settings
+from .api_client import APIClient
 
 router = Router()
 
 
-def _get_api_client(message: Message) -> APIClient | None:
-    return message.bot.get("api_client")
+class DataMiddleware(BaseMiddleware):
+    """Middleware to inject settings and api_client into handlers."""
+
+    def __init__(self, settings: Settings, api_client: APIClient | None):
+        self.settings = settings
+        self.api_client = api_client
+        super().__init__()
+
+    async def __call__(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: TelegramObject,
+        data: dict[str, Any],
+    ) -> Any:
+        data["settings"] = self.settings
+        data["api_client"] = self.api_client
+        return await handler(event, data)
 
 
-async def _link_account(message: Message, code: str) -> None:
+async def _link_account(message: Message, code: str, api_client: APIClient | None) -> None:
     code = code.strip()
     if not code:
         await message.answer(
@@ -27,7 +44,6 @@ async def _link_account(message: Message, code: str) -> None:
         )
         return
 
-    api_client = _get_api_client(message)
     if api_client is None:
         await message.answer(
             "API не настроен. Обратитесь к администратору (API_BASE_URL отсутствует)."
@@ -58,15 +74,15 @@ async def _link_account(message: Message, code: str) -> None:
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject) -> None:
+async def cmd_start(message: Message, command: CommandObject, api_client: APIClient | None = None) -> None:
     if command.args:
-        await _link_account(message, command.args)
+        await _link_account(message, command.args, api_client)
         return
 
     await message.answer(
         "Привет! Я бот PriceWatch.\n"
         "Чтобы подключить Telegram-уведомления, перейди по кнопке \"Подключить Telegram\" "
-        "в личном кабинете или отправь код вручную командой /link <код>."
+        "в личном кабинете или отправь код вручную командой /link &lt;код&gt;."
     )
 
 
@@ -75,32 +91,35 @@ async def cmd_help(message: Message) -> None:
     await message.answer(
         "Доступные команды:\n"
         "/start — приветствие\n"
-        "/link <код> — привязать Telegram к аккаунту PriceWatch\n"
+        "/link &lt;код&gt; — привязать Telegram к аккаунту PriceWatch\n"
         "/stop — отключить уведомления и отвязать аккаунт"
     )
 
 
 @router.message(Command("link"))
-async def cmd_link(message: Message, command: CommandObject) -> None:
-    data = message.bot.get("settings")
-    if not data or not isinstance(data, Settings):
+async def cmd_link(
+    message: Message, 
+    command: CommandObject, 
+    settings: Settings | None = None,
+    api_client: APIClient | None = None
+) -> None:
+    if not settings:
         logging.error("Bot settings missing in context")
         await message.answer("Внутренняя ошибка. Попробуйте позже.")
         return
 
     if not command.args:
         await message.answer(
-            "Пожалуйста, укажите код: /link <код>.\n"
+            "Пожалуйста, укажите код: /link &lt;код&gt;.\n"
             "Код можно получить в настройках уведомлений PriceWatch."
         )
         return
 
-    await _link_account(message, command.args)
+    await _link_account(message, command.args, api_client)
 
 
 @router.message(Command("stop"))
-async def cmd_stop(message: Message) -> None:
-    api_client = _get_api_client(message)
+async def cmd_stop(message: Message, api_client: APIClient | None = None) -> None:
     if api_client is None:
         await message.answer(
             "API не настроен. Обратитесь к администратору (API_BASE_URL отсутствует)."
@@ -127,17 +146,17 @@ async def cmd_stop(message: Message) -> None:
 
 def setup_dispatcher(settings: Settings, api_client: APIClient | None) -> Dispatcher:
     dp = Dispatcher()
+    
+    # Register middleware to inject settings and api_client
+    router.message.middleware(DataMiddleware(settings, api_client))
     dp.include_router(router)
 
-    async def on_startup(bot: Bot) -> None:
-        bot["settings"] = settings
-        bot["api_client"] = api_client
+    async def on_startup() -> None:
         logging.info("Telegram bot started")
 
-    async def on_shutdown(bot: Bot) -> None:
-        client: APIClient | None = bot.get("api_client")
-        if client:  # pragma: no branch
-            await client.close()
+    async def on_shutdown() -> None:
+        if api_client:  # pragma: no branch
+            await api_client.close()
         logging.info("Telegram bot stopped")
 
     dp.startup.register(on_startup)
@@ -150,7 +169,10 @@ async def main() -> None:
     settings = load_settings()
     settings.configure_logging()
 
-    bot = Bot(settings.telegram_bot_token, parse_mode=ParseMode.HTML)
+    bot = Bot(
+        settings.telegram_bot_token,
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+    )
     api_client = None
     if settings.api_base_url:
         api_client = APIClient(settings.api_base_url, settings.api_token)
