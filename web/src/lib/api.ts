@@ -272,6 +272,68 @@ export const sourcesAPI = {
   },
 }
 
+// API методы для уведомлений
+export interface NotificationPreferences {
+  channels: {
+    email: boolean
+    telegram: boolean
+  }
+  quiet_hours?: {
+    from: string
+    to: string
+  }
+  anti_jitter: {
+    min_change_percent: number
+    min_interval_hours: number
+  }
+}
+
+export interface UpdateNotificationPreferences {
+  channels?: {
+    email?: boolean
+    telegram?: boolean
+  }
+  quiet_hours?: {
+    from: string
+    to: string
+  } | null
+  anti_jitter?: {
+    min_change_percent?: number
+    min_interval_hours?: number
+  }
+}
+
+export interface TelegramLinkRequest {
+  deepLink: string
+}
+
+export const notificationAPI = {
+  getPreferences: async () => {
+    const response = await apiClient.get<NotificationPreferences>("/notifications/prefs")
+    return response.data
+  },
+
+  updatePreferences: async (data: UpdateNotificationPreferences) => {
+    const response = await apiClient.patch<NotificationPreferences>("/notifications/prefs", data)
+    return response.data
+  },
+
+  requestTelegramLink: async () => {
+    const response = await apiClient.post<TelegramLinkRequest>("/notifications/telegram/link-request")
+    return response.data
+  },
+
+  sendTestNotification: async () => {
+    const response = await apiClient.post("/notifications/test")
+    return response.data
+  },
+
+  sendTestTelegram: async () => {
+    const response = await apiClient.post("/notifications/telegram/test")
+    return response.data
+  },
+}
+
 // API методы для health checks
 export const healthAPI = {
   checkHealth: async () => {

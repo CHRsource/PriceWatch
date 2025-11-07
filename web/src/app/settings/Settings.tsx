@@ -17,7 +17,12 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/contexts/AuthContext"
 import type { ProfileFormData } from "@/features/user"
-import { DeleteAccountDialog, ProfileForm, UsageQuotasCard } from "@/features/user"
+import {
+  DeleteAccountDialog,
+  ProfileForm,
+  TelegramSettingsCard,
+  UsageQuotasCard,
+} from "@/features/user"
 import { usePageTitle } from "@/hooks/use-page-title"
 import { userAPI } from "@/lib/api"
 import { handleApiError } from "@/lib/error-handler"
@@ -180,6 +185,20 @@ export default function Settings() {
                   />
                 </CardContent>
               </Card>
+            </section>
+
+            {/* Divider */}
+            <div className="border-t" />
+
+            {/* Telegram Settings Section */}
+            <section>
+              <div className="mb-4">
+                <h2 className="text-lg font-semibold">Уведомления</h2>
+                <p className="text-sm text-muted-foreground">
+                  Настройте способы получения уведомлений о снижении цен
+                </p>
+              </div>
+              <TelegramSettingsCard />
             </section>
 
             {/* Divider */}

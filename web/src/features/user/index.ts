@@ -3,6 +3,12 @@ export type {
   DeleteAccountDialogProps,
   ProfileFormData,
   ProfileFormProps,
+  TelegramSettingsCardProps,
   UsageQuotasCardProps,
 } from "./components"
-export { DeleteAccountDialog, ProfileForm, UsageQuotasCard } from "./components"
+export {
+  DeleteAccountDialog,
+  ProfileForm,
+  TelegramSettingsCard,
+  UsageQuotasCard,
+} from "./components"
