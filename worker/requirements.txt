@@ -1,8 +1,8 @@
 fastapi
 uvicorn[standard]
-playwright
+seleniumbase
 pydantic
 beautifulsoup4
-openai   # или другой LLM клиент
-redis>=4.2.0
+redis
 python-dotenv
+nest-asyncio

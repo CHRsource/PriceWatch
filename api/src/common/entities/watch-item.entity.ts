@@ -63,6 +63,9 @@ export class WatchItem {
   @Column({ type: "timestamp", nullable: true })
   last_checked_at?: Date;
 
+  @Column({ type: "text", nullable: true })
+  product_name?: string;
+
   // Связи
   @ManyToOne(() => User, (user) => user.watch_items, { onDelete: "CASCADE" })
   @JoinColumn({ name: "user_id" })
