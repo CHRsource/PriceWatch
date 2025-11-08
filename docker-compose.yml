@@ -63,6 +63,7 @@ services:
       REDIS_URL: redis://redis:6379
       # ВАЖНО: Для cookie-based auth укажите конкретный origin фронтенда
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-7235304187:AAFN6CG1UxrkM16hjPK426IBE-t290kke9A}
     depends_on:
       postgres:
         condition: service_healthy
@@ -94,6 +95,7 @@ services:
       - ./tg_bot/.env
     environment:
       API_BASE_URL: http://api:3000/api/v1
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-7235304187:AAFN6CG1UxrkM16hjPK426IBE-t290kke9A}
     depends_on:
       api:
         condition: service_started
