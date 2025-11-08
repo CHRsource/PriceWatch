@@ -609,6 +609,139 @@ docker compose up -d --build
 
 ---
 
+## Планировщик задач (Scheduler)
+
+### Обзор
+
+Планировщик автоматически проверяет отслеживаемые товары (`watch_items`) согласно их интервалу проверки (`check_interval_min`). Это избавляет пользователей от необходимости вручную запускать проверку цен.
+
+### Архитектура
+
+```mermaid
+graph LR
+    Scheduler[Scheduler<br/>@Interval 60s] --> Query[Запрос БД<br/>due items]
+    Query --> Enqueue[Создание jobs<br/>JobService]
+    Enqueue --> Redis[(Redis Queue)]
+    Redis --> Worker[Python Worker]
+    Worker --> Update[Обновление<br/>price_history]
+```
+
+### Конфигурация
+
+Планировщик настраивается через переменные окружения в `.env`:
+
+```bash
+# Scheduler (для автоматической проверки watch items)
+SCHEDULER_ENABLED=true
+SCHEDULER_INTERVAL_MS=60000
+SCHEDULER_BATCH_LIMIT=100
+```
+
+| Переменная | Описание | По умолчанию |
+|-----------|----------|--------------|
+| `SCHEDULER_ENABLED` | Включить/выключить планировщик | `true` |
+| `SCHEDULER_INTERVAL_MS` | Интервал запуска в миллисекундах | `60000` (1 минута) |
+| `SCHEDULER_BATCH_LIMIT` | Максимальное количество items за один цикл | `100` |
+
+### Логика работы
+
+1. **Каждую минуту** планировщик выполняет запрос:
+   ```sql
+   SELECT * FROM watch_items 
+   WHERE status = 'active' 
+   AND (last_checked_at IS NULL 
+        OR last_checked_at <= NOW() - check_interval_min * INTERVAL '1 minute')
+   ORDER BY last_checked_at ASC NULLS FIRST
+   LIMIT 100;
+   ```
+
+2. Для каждого найденного item:
+   - Создает задачу через `JobService.createScanJob()`
+   - Устанавливает `status = 'pending'` и `last_checked_at = NOW()`
+   - Это предотвращает дублирование задач
+
+3. Worker обрабатывает задачи и обновляет:
+   - `status` → `running` → `active`
+   - `price_history` с новыми данными
+   - SSE события для real-time обновлений UI
+
+### Важные ограничения
+
+⚠️ **Для MVP используется single-instance deployment:**
+
+- Только **один экземпляр API** должен запускать планировщик
+- При масштабировании API (несколько реплик) только одна должна иметь `SCHEDULER_ENABLED=true`
+- В будущем можно добавить distributed lock через Redis (см. [improvements.md](improvements.md))
+
+### Индексы БД
+
+Для эффективной работы планировщика создан композитный индекс:
+
+```sql
+CREATE INDEX idx_watch_items_scheduler 
+ON watch_items (status, last_checked_at);
+```
+
+Применить индекс:
+
+```bash
+# Локально
+docker compose exec postgres psql -U pricewatch pricewatch < api/migrations/001_add_scheduler_index.sql
+
+# Production
+docker compose -f deploy/compose.prod.yml exec postgres psql -U pricewatch pricewatch < api/migrations/001_add_scheduler_index.sql
+```
+
+### Мониторинг планировщика
+
+Логи планировщика содержат структурированную информацию:
+
+```bash
+# Просмотр логов планировщика
+docker compose logs -f api | grep "WatchItemSchedulerService"
+```
+
+Пример лога успешного запуска:
+
+```
+[WatchItemSchedulerService] Found 15 due watch items to check
+[WatchItemSchedulerService] Scheduler run completed: found=15, enqueued=15, errors=0, duration=234ms
+```
+
+Пример лога с ошибками:
+
+```
+[WatchItemSchedulerService] Failed to enqueue watch item abc-123: Redis connection failed
+[WatchItemSchedulerService] Scheduler run completed: found=20, enqueued=18, errors=2, duration=456ms
+```
+
+### Ручной запуск (отладка)
+
+Для тестирования можно вручную вызвать планировщик (добавить в API контроллер при необходимости):
+
+```typescript
+// В development окружении можно добавить endpoint
+@Get('debug/trigger-scheduler')
+@UseGuards(AdminGuard)
+async triggerScheduler() {
+  return await this.schedulerService.triggerManually();
+}
+```
+
+### Отключение планировщика
+
+Если нужно временно отключить автоматические проверки:
+
+```bash
+# В .env
+SCHEDULER_ENABLED=false
+
+# Перезапуск API
+docker compose restart api
+```
+
+---
+
 ## Мониторинг
 
 ### Ключевые метрики
