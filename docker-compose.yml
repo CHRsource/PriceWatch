@@ -91,11 +91,11 @@ services:
       dockerfile: Dockerfile
     container_name: pricewatch-tg-bot
     restart: unless-stopped
-    env_file:
-      - ./tg_bot/.env
     environment:
+      TELEGRAM_BOT_TOKEN: 7235304187:AAFN6CG1UxrkM16hjPK426IBE-t290kke9A
       API_BASE_URL: http://api:3000/api/v1
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-7235304187:AAFN6CG1UxrkM16hjPK426IBE-t290kke9A}
+      API_BOT_TOKEN: your-api-bot-token-change-in-production
+      LOG_LEVEL: INFO
     depends_on:
       api:
         condition: service_started
