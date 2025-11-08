@@ -16,7 +16,11 @@ from .utils import (
 logger = logging.getLogger(__name__)
 
 # Wildberries-specific selectors
-WB_PRICE_SELECTORS = ["h3[class*='color_danger']", "h2[class*='color_danger']"]
+WB_PRICE_SELECTORS = [
+    "h3[class*='color_danger']",
+    "h2[class*='color_danger']",
+    "h2[class*='mo-typography_variant_title2']",
+]
 
 WB_TITLE_SELECTORS = [
     "h3",
